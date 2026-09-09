@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getUnit } from "@/data/curriculum";
 import { buttonVariants } from "@/components/ui/button";
 import { deletePaper, usePapers } from "@/lib/papers";
+import { paperHref } from "@/lib/routes";
 
 export default function SavedPapersPage() {
   const papers = usePapers();
@@ -46,13 +47,13 @@ export default function SavedPapersPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Link
-                    href={`/paper/${paper.id}`}
+                    href={paperHref(paper.id)}
                     className={buttonVariants({ size: "sm" })}
                   >
                     평가지
                   </Link>
                   <Link
-                    href={`/paper/${paper.id}/key`}
+                    href={paperHref(paper.id, "key")}
                     className={buttonVariants({ variant: "outline", size: "sm" })}
                   >
                     정답지

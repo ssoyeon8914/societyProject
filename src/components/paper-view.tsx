@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Printer } from "lucide-react";
 import { getUnit } from "@/data/curriculum";
 import { getQuestionsByIds } from "@/data/questions";
@@ -10,16 +10,18 @@ import { ExamPaper } from "@/components/exam-paper";
 import { buttonVariants } from "@/components/ui/button";
 import { distributePoints, withShuffledChoices } from "@/lib/builder";
 import { usePaper } from "@/lib/papers";
+import { paperHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 export function PaperView({ showAnswers }: { showAnswers: boolean }) {
-  const params = useParams<{ paperId: string }>();
+  const searchParams = useSearchParams();
+  const paperId = searchParams.get("id") ?? "";
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
     () => false,
   );
-  const paper = usePaper(params.paperId);
+  const paper = usePaper(paperId);
   const unit = paper ? getUnit(paper.unitId) : undefined;
   const questions = useMemo(() => {
     if (!paper) return [];
@@ -62,7 +64,7 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
         </Link>
         <div className="flex flex-wrap gap-2">
           <Link
-            href={showAnswers ? `/paper/${paper.id}` : `/paper/${paper.id}/key`}
+            href={paperHref(paper.id, showAnswers ? "paper" : "key")}
             className={buttonVariants({ variant: "outline" })}
           >
             {showAnswers ? "학생용 평가지" : "정답지"}

@@ -18,6 +18,7 @@ import {
   typeLabel,
 } from "@/lib/builder";
 import { createPaperId, defaultMeta, upsertPaper } from "@/lib/papers";
+import { paperHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 export function PaperBuilder({
@@ -74,7 +75,7 @@ export function PaperBuilder({
       meta,
     });
     toast.success("평가지를 저장했습니다.");
-    router.push(kind === "paper" ? `/paper/${paper.id}` : `/paper/${paper.id}/key`);
+    router.push(paperHref(paper.id, kind));
   }
 
   return (

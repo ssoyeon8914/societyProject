@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import {
   GRADE_BLURBS,
+  GRADES,
   getUnitsByGrade,
   isGrade,
 } from "@/data/curriculum";
@@ -18,6 +19,10 @@ import {
 import { domainTone, gradeTone } from "@/lib/builder";
 import { cn } from "@/lib/utils";
 import type { Grade } from "@/lib/types";
+
+export function generateStaticParams() {
+  return GRADES.map((grade) => ({ grade: String(grade) }));
+}
 
 export default async function GradePage({
   params,

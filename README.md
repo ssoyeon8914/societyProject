@@ -29,4 +29,20 @@ npm run build
 npm start
 ```
 
+## Cloudflare Pages 배포
+
+서버 API가 없어서 정적 사이트(`out/`)로 Cloudflare Pages에 올립니다. 프로젝트 이름은 `society-project`입니다.
+
+```bash
+npx wrangler login
+npm run deploy
+```
+
+대시보드 **Workers & Pages**에서 GitHub를 연결할 때:
+
+- 빌드 명령: `npm run build`
+- 출력 폴더: `out`
+
+주소는 `https://society-project.pages.dev` 형태입니다.
+
 자세한 범위·단원 목록·화면 흐름은 [작업계획서.md](./작업계획서.md)를 보면 됩니다. 로그인·DB·외부 API는 쓰지 않습니다.
