@@ -206,16 +206,18 @@ function BuilderForm({
           </p>
         ) : null}
         <div className="mt-4 grid gap-3">
-          <Field label="제목">
+          <Field id="paper-title" label="제목">
             <Input
+              id="paper-title"
               value={meta.title}
               onChange={(event) =>
                 setMeta((current) => ({ ...current, title: event.target.value }))
               }
             />
           </Field>
-          <Field label="학교명">
+          <Field id="paper-school" label="학교명">
             <Input
+              id="paper-school"
               placeholder="예: 햇살초등학교"
               value={meta.schoolName}
               onChange={(event) =>
@@ -227,8 +229,9 @@ function BuilderForm({
             />
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="학년 반">
+            <Field id="paper-grade-class" label="학년 반">
               <Input
+                id="paper-grade-class"
                 placeholder="예: 4학년 2반"
                 value={meta.gradeClass}
                 onChange={(event) =>
@@ -239,8 +242,9 @@ function BuilderForm({
                 }
               />
             </Field>
-            <Field label="제한 시간(분)">
+            <Field id="paper-minutes" label="제한 시간(분)">
               <Input
+                id="paper-minutes"
                 type="number"
                 min={5}
                 max={80}
@@ -326,15 +330,19 @@ function clampMinutes(text: string, fallback: number) {
 }
 
 function Field({
+  id,
   label,
   children,
 }: {
+  id: string;
   label: string;
   children: ReactNode;
 }) {
   return (
     <div className="grid gap-1.5">
-      <Label className="text-xs">{label}</Label>
+      <Label htmlFor={id} className="text-xs">
+        {label}
+      </Label>
       {children}
     </div>
   );
