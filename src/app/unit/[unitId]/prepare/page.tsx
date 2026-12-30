@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
@@ -40,7 +41,11 @@ export default async function PreparePage({
           브라우저에만 저장됩니다.
         </p>
       </div>
-      <PaperBuilder unit={unit} questions={questions} />
+      <Suspense
+        fallback={<p className="text-sm text-muted-foreground">불러오는 중입니다.</p>}
+      >
+        <PaperBuilder unit={unit} questions={questions} />
+      </Suspense>
     </main>
   );
 }

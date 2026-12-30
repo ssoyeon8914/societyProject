@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getUnit } from "@/data/curriculum";
 import { buttonVariants } from "@/components/ui/button";
 import { deletePaper, usePapers } from "@/lib/papers";
-import { paperHref } from "@/lib/routes";
+import { paperHref, prepareHref } from "@/lib/routes";
 
 export default function SavedPapersPage() {
   const papers = usePapers();
@@ -57,6 +57,12 @@ export default function SavedPapersPage() {
                     className={buttonVariants({ variant: "outline", size: "sm" })}
                   >
                     정답지
+                  </Link>
+                  <Link
+                    href={prepareHref(paper.unitId, paper.id)}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    고치기
                   </Link>
                   <button
                     type="button"

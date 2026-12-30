@@ -12,7 +12,14 @@ export function sortQuestionsForPaper(questions: Question[]) {
   });
 }
 
-export function generateBalancedPaper(unitId: string, count = 10) {
+// 단원 문항(8개)보다 적어야 자동 구성이 "모두 선택"과 달라진다.
+export const AUTO_PAPER_COUNT = 6;
+
+export function generateBalancedPaper(
+  unitId: string,
+  count = AUTO_PAPER_COUNT,
+  random: () => number = Math.random,
+) {
   const unit = getUnit(unitId);
   const pool = getQuestionsByUnit(unitId);
   if (!unit || pool.length === 0) return [];
@@ -21,8 +28,11 @@ export function generateBalancedPaper(unitId: string, count = 10) {
   const used = new Set<string>();
 
   for (const standard of unit.standards) {
-    const candidates = pool.filter(
-      (question) => question.standardCode === standard.code && !used.has(question.id),
+    const candidates = shuffle(
+      pool.filter(
+        (question) => question.standardCode === standard.code && !used.has(question.id),
+      ),
+      random,
     );
     const pick = pickPreferred(candidates, selected);
     if (pick) {
@@ -32,7 +42,7 @@ export function generateBalancedPaper(unitId: string, count = 10) {
   }
 
   const remaining = pool.filter((question) => !used.has(question.id));
-  const shuffled = shuffle(remaining);
+  const shuffled = shuffle(remaining, random);
 
   for (const question of shuffled) {
     if (selected.length >= count) break;
@@ -113,7 +123,7 @@ export function typeLabel(type: QuestionType) {
 }
 
 // 같은 seed면 항상 같은 순서가 나오도록 한다(평가지·정답지·새로고침 모두 일치).
-function seededRandom(seed: string) {
+export function seededRandom(seed: string) {
   let h = 2166136261;
   for (let i = 0; i < seed.length; i += 1) {
     h = Math.imul(h ^ seed.charCodeAt(i), 16777619);

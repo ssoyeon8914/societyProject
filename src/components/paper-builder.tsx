@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import type { Question, Unit } from "@/lib/types";
+import type { Question, SavedPaper, Unit } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,12 +12,14 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { QuestionPreview } from "@/components/question-preview";
 import {
+  AUTO_PAPER_COUNT,
   distributePoints,
   generateBalancedPaper,
+  seededRandom,
   sortQuestionsForPaper,
   typeLabel,
 } from "@/lib/builder";
-import { createPaperId, defaultMeta, upsertPaper } from "@/lib/papers";
+import { createPaperId, defaultMeta, upsertPaper, usePaper } from "@/lib/papers";
 import { paperHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -28,14 +30,47 @@ export function PaperBuilder({
   unit: Unit;
   questions: Question[];
 }) {
+  const editId = useSearchParams().get("edit") ?? "";
+  const saved = usePaper(editId);
+  const editing = saved && saved.unitId === unit.id ? saved : null;
+  // 저장본을 읽어 오면 key가 바뀌어 그 내용으로 다시 시작한다.
+  return (
+    <BuilderForm
+      key={editing?.id ?? "new"}
+      unit={unit}
+      questions={questions}
+      editing={editing}
+    />
+  );
+}
+
+function BuilderForm({
+  unit,
+  questions,
+  editing,
+}: {
+  unit: Unit;
+  questions: Question[];
+  editing: SavedPaper | null;
+}) {
   const router = useRouter();
+  // 첫 화면은 서버 렌더와 같아야 하므로 단원 id로 고정된 구성을 쓴다.
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
-    generateBalancedPaper(unit.id).map((question) => question.id),
+    editing
+      ? editing.questionIds
+      : generateBalancedPaper(unit.id, AUTO_PAPER_COUNT, seededRandom(unit.id)).map(
+          (question) => question.id,
+        ),
   );
   const [typeFilter, setTypeFilter] = useState<"all" | Question["type"]>("all");
-  const [meta, setMeta] = useState(() => defaultMeta(unit.title));
-  const [shuffleChoices, setShuffleChoices] = useState(false);
-  const [includeNameField, setIncludeNameField] = useState(true);
+  const [meta, setMeta] = useState(() => editing?.meta ?? defaultMeta(unit.title));
+  const [shuffleChoices, setShuffleChoices] = useState(editing?.shuffleChoices ?? false);
+  const [includeNameField, setIncludeNameField] = useState(
+    editing?.includeNameField ?? true,
+  );
+  // 한 번 저장하면 같은 id로 덮어쓴다.
+  const [paperId, setPaperId] = useState(editing?.id ?? null);
+  const [createdAt, setCreatedAt] = useState(editing?.createdAt ?? null);
 
   const filtered = questions.filter(
     (question) => typeFilter === "all" || question.type === typeFilter,
@@ -64,17 +99,21 @@ export function PaperBuilder({
       toast.error("문항을 한 개 이상 선택해 주세요.");
       return;
     }
+    const now = new Date().toISOString();
+    const id = paperId ?? createPaperId();
     const paper = upsertPaper({
-      id: createPaperId(),
+      id,
       unitId: unit.id,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: createdAt ?? now,
+      updatedAt: now,
       questionIds: selected.map((question) => question.id),
       shuffleChoices,
       includeNameField,
       meta,
     });
-    toast.success("평가지를 저장했습니다.");
+    toast.success(paperId ? "평가지를 고쳐 저장했습니다." : "평가지를 저장했습니다.");
+    setPaperId(id);
+    setCreatedAt(paper.createdAt);
     router.push(paperHref(paper.id, kind));
   }
 
@@ -105,7 +144,7 @@ export function PaperBuilder({
               )
             }
           >
-            성취기준 균형으로 자동 구성
+            성취기준 균형으로 자동 구성({AUTO_PAPER_COUNT}문항)
           </Button>
           <Button variant="outline" onClick={() => setSelectedIds(questions.map((q) => q.id))}>
             모두 선택
@@ -159,6 +198,11 @@ export function PaperBuilder({
 
       <aside className="h-fit rounded-2xl border border-border bg-card p-5 shadow-sm lg:sticky lg:top-6">
         <h2 className="text-lg font-semibold">평가지 정보</h2>
+        {paperId ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            저장한 평가지를 고치는 중입니다. 저장하면 같은 평가지에 덮어씁니다.
+          </p>
+        ) : null}
         <div className="mt-4 grid gap-3">
           <Field label="제목">
             <Input

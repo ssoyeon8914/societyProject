@@ -10,7 +10,7 @@ import { ExamPaper } from "@/components/exam-paper";
 import { buttonVariants } from "@/components/ui/button";
 import { distributePoints, withShuffledChoices } from "@/lib/builder";
 import { usePaper } from "@/lib/papers";
-import { paperHref } from "@/lib/routes";
+import { paperHref, prepareHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 export function PaperView({ showAnswers }: { showAnswers: boolean }) {
@@ -58,10 +58,10 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
     <main className="mx-auto w-full max-w-3xl px-4 py-6">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <Link
-          href={`/unit/${unit.id}/prepare`}
+          href={prepareHref(unit.id, paper.id)}
           className="text-sm text-muted-foreground hover:text-foreground"
         >
-          ← 이 단원 다시 구성
+          ← 이 평가지 고치기
         </Link>
         <div className="flex flex-wrap gap-2">
           <Link
