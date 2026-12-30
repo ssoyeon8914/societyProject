@@ -29,6 +29,7 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
       withShuffledChoices(
         getQuestionsByIds(paper.questionIds),
         paper.shuffleChoices,
+        paper.id,
       ),
     );
   }, [paper]);

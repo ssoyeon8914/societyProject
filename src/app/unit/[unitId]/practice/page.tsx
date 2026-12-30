@@ -220,8 +220,11 @@ function gradeAnswer(question: Question, raw: string) {
   }
   const haystack = normalize(value);
   const needles = [question.answer, ...(question.accepted ?? [])].map(normalize);
+  // 답의 일부만 적은 경우는 인정하지 않는다. 한 글자 핵심어는 그 글자만 적었을 때만 인정한다.
   return needles.some(
-    (needle) => needle.length > 0 && (haystack.includes(needle) || needle.includes(haystack)),
+    (needle) =>
+      needle.length > 0 &&
+      (haystack === needle || (needle.length >= 2 && haystack.includes(needle))),
   );
 }
 

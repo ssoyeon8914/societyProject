@@ -50,10 +50,10 @@ function pickPreferred(candidates: Question[], already: Question[]) {
   return unusedType ?? candidates[0];
 }
 
-function shuffle<T>(items: T[]) {
+function shuffle<T>(items: T[], random: () => number = Math.random) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
@@ -112,12 +112,30 @@ export function typeLabel(type: QuestionType) {
   return "단답형";
 }
 
-export function withShuffledChoices(questions: Question[], enabled: boolean) {
+// 같은 seed면 항상 같은 순서가 나오도록 한다(평가지·정답지·새로고침 모두 일치).
+function seededRandom(seed: string) {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  }
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+}
+
+export function withShuffledChoices(
+  questions: Question[],
+  enabled: boolean,
+  seed: string,
+) {
   if (!enabled) return questions;
   return questions.map((question) => {
     if (question.type !== "choice" || !question.choices) return question;
     const indexed = question.choices.map((choice, index) => ({ choice, index }));
-    const shuffled = shuffle(indexed);
+    const shuffled = shuffle(indexed, seededRandom(`${seed}:${question.id}`));
     const nextAnswer = String(
       shuffled.findIndex((item) => String(item.index) === question.answer),
     );
