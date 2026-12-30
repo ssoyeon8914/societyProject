@@ -64,6 +64,8 @@ function BuilderForm({
   );
   const [typeFilter, setTypeFilter] = useState<"all" | Question["type"]>("all");
   const [meta, setMeta] = useState(() => editing?.meta ?? defaultMeta(unit.title));
+  // 입력 중에는 빈 칸도 허용하고, 칸을 벗어나거나 저장할 때 5~80분으로 맞춘다.
+  const [minutesText, setMinutesText] = useState(() => String(meta.minutes));
   const [shuffleChoices, setShuffleChoices] = useState(editing?.shuffleChoices ?? false);
   const [includeNameField, setIncludeNameField] = useState(
     editing?.includeNameField ?? true,
@@ -109,7 +111,7 @@ function BuilderForm({
       questionIds: selected.map((question) => question.id),
       shuffleChoices,
       includeNameField,
-      meta,
+      meta: { ...meta, minutes: clampMinutes(minutesText, meta.minutes) },
     });
     toast.success(paperId ? "평가지를 고쳐 저장했습니다." : "평가지를 저장했습니다.");
     setPaperId(id);
@@ -242,13 +244,13 @@ function BuilderForm({
                 type="number"
                 min={5}
                 max={80}
-                value={meta.minutes}
-                onChange={(event) =>
-                  setMeta((current) => ({
-                    ...current,
-                    minutes: Number(event.target.value) || 20,
-                  }))
-                }
+                value={minutesText}
+                onChange={(event) => setMinutesText(event.target.value)}
+                onBlur={() => {
+                  const minutes = clampMinutes(minutesText, meta.minutes);
+                  setMinutesText(String(minutes));
+                  setMeta((current) => ({ ...current, minutes }));
+                }}
               />
             </Field>
           </div>
@@ -315,6 +317,12 @@ function BuilderForm({
       </aside>
     </div>
   );
+}
+
+function clampMinutes(text: string, fallback: number) {
+  const value = Math.round(Number(text));
+  if (!text.trim() || !Number.isFinite(value)) return fallback;
+  return Math.min(80, Math.max(5, value));
 }
 
 function Field({

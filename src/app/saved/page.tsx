@@ -67,7 +67,11 @@ export default function SavedPapersPage() {
                   <button
                     type="button"
                     className={buttonVariants({ variant: "ghost", size: "sm" })}
-                    onClick={() => deletePaper(paper.id)}
+                    onClick={() => {
+                      if (window.confirm(`「${paper.meta.title}」 평가지를 삭제할까요?\n삭제하면 되돌릴 수 없습니다.`)) {
+                        deletePaper(paper.id);
+                      }
+                    }}
                   >
                     삭제
                   </button>

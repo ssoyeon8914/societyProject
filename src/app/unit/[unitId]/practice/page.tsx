@@ -56,8 +56,8 @@ export default function PracticePage() {
       </nav>
       <h1 className="text-3xl font-semibold tracking-tight">연습 풀이</h1>
       <p className="mt-2 text-sm leading-7 text-muted-foreground">
-        {unit.grade}학년 「{unit.title}」 문항을 풀어 보세요. 점수는 이 기기에만
-        남고, 제출 전에는 답을 고칠 수 있습니다.
+        {unit.grade}학년 「{unit.title}」 문항을 풀어 보세요. 채점하기 전에는 답을 고칠
+        수 있고, 채점 결과는 따로 저장되지 않습니다.
       </p>
 
       {questions.length === 0 ? (
