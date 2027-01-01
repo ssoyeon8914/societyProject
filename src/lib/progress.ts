@@ -2,14 +2,15 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { notify, subscribe } from "@/lib/papers";
+import { markChanged } from "@/lib/account";
+import { MAX_ATTEMPTS, MAX_HISTORY } from "@/lib/merge";
 import { scopedKey } from "@/lib/profiles";
 import { asChoiceQuestion } from "@/data/short-choices";
 import type { Question, Unit } from "@/lib/types";
 
-// 학생 성장 기록. 로그인 없이 이 기기의 브라우저에만 저장한다.
+// 학생 성장 기록. 화면은 늘 이 기기의 브라우저 저장소만 읽고 쓴다(로그인하면 sync.ts가 서버와 맞춘다).
 // 프로필마다 따로 저장한다(게스트는 이 이름 그대로).
 export const PROGRESS_KEY = "sahoe-progress-v1";
-const MAX_ATTEMPTS = 3000;
 const MASTERY_WINDOW = 10;
 export const STAGE_SIZE = 5;
 export const MASTERED_PERCENT = 70;
@@ -44,6 +45,8 @@ export type ProgressData = {
     // 단원 평가 제한 시간(분), 0이면 없음
     examMinutes: number;
   };
+  // 설정을 마지막으로 바꾼 시각(기기 사이에서 나중에 바꾼 쪽을 따른다)
+  settingsAt: number;
 };
 
 // 화면 스타일: auto는 학년에 맞게(초등은 el, 중고등은 hs), el은 밝게, hs는 차분하게.
@@ -63,7 +66,6 @@ export type HistoryItem = {
   total: number;
   score?: number;
 };
-const MAX_HISTORY = 30;
 
 const EMPTY_RAW = "";
 
@@ -77,6 +79,7 @@ function emptyData(): ProgressData {
     clears: {},
     history: [],
     settings: { lockStages: true, theme: "auto", shortChoice: true, stageSize: STAGE_SIZE, difficulty: "mix", examMinutes: 0 },
+    settingsAt: 0,
   };
 }
 
@@ -120,6 +123,7 @@ export function parseProgress(raw: string): ProgressData {
           : 0,
         ...(typeof parsed.settings?.grade === "number" ? { grade: parsed.settings.grade } : {}),
       },
+      settingsAt: typeof parsed.settingsAt === "number" ? parsed.settingsAt : 0,
     };
   } catch {
     return emptyData();
@@ -143,6 +147,7 @@ function write(data: ProgressData) {
     return;
   }
   notify();
+  markChanged();
 }
 
 // 기록 코드로 합친 기록을 저장할 때 쓴다.
@@ -225,9 +230,13 @@ export function recordStageClear(unitId: string, standardCode: string, stars: nu
   write(applyStageClear(parseProgress(readRaw()), unitId, standardCode, stars));
 }
 
-export function setStudentGrade(grade: number) {
+function writeSettings(patch: Partial<ProgressData["settings"]>) {
   const data = parseProgress(readRaw());
-  write({ ...data, settings: { ...data.settings, grade } });
+  write({ ...data, settings: { ...data.settings, ...patch }, settingsAt: Date.now() });
+}
+
+export function setStudentGrade(grade: number) {
+  writeSettings({ grade });
 }
 
 export function applyHistory(data: ProgressData, item: HistoryItem): ProgressData {
@@ -239,13 +248,11 @@ export function recordHistory(item: Omit<HistoryItem, "t">) {
 }
 
 export function setStageOptions(options: { stageSize?: number; difficulty?: StageDifficulty; examMinutes?: number }) {
-  const data = parseProgress(readRaw());
-  write({ ...data, settings: { ...data.settings, ...options } });
+  writeSettings(options);
 }
 
 export function setShortChoice(shortChoice: boolean) {
-  const data = parseProgress(readRaw());
-  write({ ...data, settings: { ...data.settings, shortChoice } });
+  writeSettings({ shortChoice });
 }
 
 // 학생 화면에 낼 모양으로 문항을 바꾼다: 설정이 켜져 있으면 3학년 단답은 보기 고르기.
@@ -255,8 +262,7 @@ export function forStudent(question: Question, data: ProgressData) {
 }
 
 export function setTheme(theme: ThemeSetting) {
-  const data = parseProgress(readRaw());
-  write({ ...data, settings: { ...data.settings, theme } });
+  writeSettings({ theme });
 }
 
 // 중학교(7학년) 이상 단원이 생기면 자동으로 차분한 테마가 된다.
@@ -266,8 +272,7 @@ export function resolveLevel(data: ProgressData, grade?: number): Level {
 }
 
 export function setLockStages(lockStages: boolean) {
-  const data = parseProgress(readRaw());
-  write({ ...data, settings: { ...data.settings, lockStages } });
+  writeSettings({ lockStages });
 }
 
 // 1단계 기록(별만 있고 끝낸 횟수가 없음)도 끝낸 것으로 본다.

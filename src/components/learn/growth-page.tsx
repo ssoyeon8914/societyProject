@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { useLevel } from "./level";
 import { InstallCard } from "./install-card";
 import { ProfileCard } from "./profile-menu";
+import { SyncCard } from "./sync-card";
 import { StudentShell } from "./student-shell";
 import { btnClass, Buddy, Card, Chip, MasteryRow, ProgressBar } from "./ui";
 import { standardName } from "@/data/standard-names";
@@ -83,6 +84,7 @@ export function GrowthPage() {
           <div className="flex flex-col gap-4">
             {profile}
             <ProfileCard />
+            <SyncCard />
             {style}
             <InstallCard />
             {transfer}
@@ -100,6 +102,7 @@ export function GrowthPage() {
           <RecentCard progress={progress} />
           {badges}
           <ProfileCard />
+          <SyncCard />
           {style}
           <InstallCard />
           {transfer}
@@ -403,7 +406,7 @@ function TransferCard() {
     <Card>
       <h2 className="text-base font-extrabold">기록 옮기기</h2>
       <p className="mt-1 text-xs leading-5 text-stu-sub">
-        기록은 이 기기에만 저장돼요. 다른 기기에서 이어 하려면 여기서 코드를 만들어, 그 기기의
+        로그인하지 않고 다른 기기에서 이어 하려면 여기서 코드를 만들어, 그 기기의
         &lsquo;나의 성장&rsquo;에 붙여 넣으세요. 두 기기의 기록이 합쳐져요.
       </p>
       <div className="mt-3 flex flex-col gap-2">

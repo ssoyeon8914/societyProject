@@ -9,6 +9,8 @@ import {
   type AttemptResult,
   type ProgressData,
 } from "@/lib/progress";
+import { mergeRecords } from "@/lib/merge";
+import { fromDoc, toDoc } from "@/lib/record-doc";
 import type { Domain, Unit } from "@/lib/types";
 
 // 레벨·배지는 숙달과 성취로만 얻는다(빠르기·반복 횟수·순위는 쓰지 않는다).
@@ -181,43 +183,9 @@ export async function importCode(code: string): Promise<ProgressData> {
   return expand(JSON.parse(new TextDecoder().decode(bytes)));
 }
 
-// 두 기기의 기록을 합친다. 같은 풀이는 한 번만, 별·평가는 높은 쪽, 설정은 이 기기 것을 따른다.
+// 기록 코드로 가져온 기록을 합친다. 규칙은 동기화와 같고, 코드에는 설정이 없으므로 이 기기 설정을 따른다.
 export function mergeProgress(here: ProgressData, other: ProgressData): ProgressData {
-  const seen = new Set<string>();
-  const attempts = [...here.attempts, ...other.attempts]
-    .sort((a, b) => a.t - b.t)
-    .filter((attempt) => {
-      const key = `${attempt.q}|${Math.round(attempt.t / 1000)}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  const maxMerge = (a: Record<string, number>, b: Record<string, number>) => {
-    const out = { ...a };
-    for (const [key, value] of Object.entries(b)) out[key] = Math.max(out[key] ?? 0, value);
-    return out;
-  };
-  const exams = { ...here.exams };
-  for (const [unitId, exam] of Object.entries(other.exams)) {
-    const mine = exams[unitId];
-    exams[unitId] = mine
-      ? { best: Math.max(mine.best, exam.best), last: mine.t >= exam.t ? mine.last : exam.last, t: Math.max(mine.t, exam.t) }
-      : exam;
-  }
-  // 오답 노트는 합친 뒤 마지막 풀이가 "한 번에 맞힘"인 문제를 뺀다.
-  const latest = new Map<string, AttemptResult>();
-  for (const attempt of attempts) latest.set(attempt.q, attempt.r);
-  const review = [...new Set([...here.review, ...other.review])].filter(
-    (id) => latest.get(id) !== "first",
-  );
-  return {
-    ...here,
-    attempts,
-    best: maxMerge(here.best, other.best),
-    clears: maxMerge(here.clears, other.clears),
-    exams,
-    review,
-  };
+  return fromDoc(mergeRecords(toDoc(here), { ...toDoc(other), settingsAt: -1 }));
 }
 
 // ---------- 오늘의 탐험: 지금 할 곳 하나를 고른다 ----------

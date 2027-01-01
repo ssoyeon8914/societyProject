@@ -3,6 +3,7 @@ import { Noto_Sans_KR, Noto_Serif_KR } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { PwaRegister } from "@/components/pwa-register";
+import { SyncRunner } from "@/components/sync-runner";
 import "./globals.css";
 
 const sans = Noto_Sans_KR({
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="flex flex-1 flex-col">{children}</div>
           <Toaster />
           <PwaRegister />
+          <SyncRunner />
         </TooltipProvider>
       </body>
     </html>

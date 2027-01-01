@@ -21,6 +21,7 @@ import {
 } from "@/lib/progress";
 import { earnedBadgeIds } from "@/lib/growth";
 import { learnHref } from "@/lib/routes";
+import { holdSync } from "@/lib/sync";
 import { clearExamRun, loadExamRun, saveExamRun } from "@/lib/stage-run";
 import type { Question, Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -106,6 +107,10 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
     }, 500);
     return () => clearInterval(timer);
   }, [limitMs, graded]);
+
+  // 푸는 동안에는 다른 기기에서 받은 기록을 적용하지 않고, 채점하거나 나가면 맞춘다.
+  const done = graded !== null;
+  useEffect(() => (done ? undefined : holdSync()), [done]);
 
   // 답을 하나라도 고르면 저장한다(채점하면 지운다).
   useEffect(() => {

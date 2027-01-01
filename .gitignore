@@ -44,3 +44,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 관리자 계정 해시(scripts/users.mjs)
+/scripts/users.local.json
+/scripts/.session_secret_set

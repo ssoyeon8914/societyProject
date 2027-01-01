@@ -12,6 +12,7 @@ import {
   switchProfile,
   useProfiles,
 } from "@/lib/profiles";
+import { useAccount } from "@/lib/account";
 import { PROGRESS_KEY } from "@/lib/progress";
 import { EXAM_RUN_KEY, RUN_KEY } from "@/lib/stage-run";
 import { cn } from "@/lib/utils";
@@ -80,6 +81,7 @@ function NameForm({
 
 // 학생 화면 머리말의 프로필 칩: 누르면 누구의 기록인지 고르거나 새 별명을 만든다.
 export function ProfileChip() {
+  const account = useAccount();
   const { list, activeProfile } = useProfiles();
   const [open, setOpen] = useState(false);
   return (
@@ -134,8 +136,14 @@ export function ProfileChip() {
               }}
             />
             <p className="text-[11px] leading-4 text-stu-sub">
-              기록은 이 기기에만 저장돼요. 실제 이름 대신 별명을 써 주세요.
+              {account ? `${account.id} 계정으로 기록이 이어져요.` : "기록은 이 기기에만 저장돼요."} 실제 이름 대신 별명을 써
+              주세요.
             </p>
+            {account ? null : (
+              <Link href="/login" onClick={() => setOpen(false)} className="text-right text-xs font-bold text-stu-pri">
+                로그인하고 기록 이어 가기 →
+              </Link>
+            )}
             <Link href="/me" onClick={() => setOpen(false)} className="text-right text-xs font-bold text-stu-pri">
               프로필 관리 →
             </Link>
@@ -148,6 +156,7 @@ export function ProfileChip() {
 
 // 나의 성장 화면의 프로필 관리: 이름 고치기, 다른 별명으로 바꾸기, 지우기.
 export function ProfileCard() {
+  const account = useAccount();
   const { list, activeProfile } = useProfiles();
   const [confirming, setConfirming] = useState(false);
   const others = list.filter((profile) => profile.id !== activeProfile.id);
@@ -186,7 +195,8 @@ export function ProfileCard() {
         confirming ? (
           <div className="flex flex-col gap-2 rounded-xl bg-stu-rev-50 p-3">
             <p className="text-xs text-stu-ink">
-              &lsquo;{activeProfile.name}&rsquo;의 기록(숙달도·별·오답 노트)이 모두 지워져요. 지울까요?
+              &lsquo;{activeProfile.name}&rsquo;의 기록(숙달도·별·오답 노트)이 모두 지워져요.
+              {account ? " 같은 계정을 쓰는 다른 기기에서도 지워져요." : ""} 지울까요?
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className={cn(btnClass("secondary"), "min-h-10 text-sm")} onClick={() => setConfirming(false)}>

@@ -1,5 +1,12 @@
 {
   "name": "society-project",
   "compatibility_date": "2025-05-05",
-  "pages_build_output_dir": "out"
+  "pages_build_output_dir": "out",
+  // 로그인한 사람의 계정·학습 기록(server/). 미리보기 배포는 운영 기록을 건드리지 않게 따로 둔다.
+  "kv_namespaces": [{ "binding": "PROGRESS", "id": "4f4b95bed5c94d189bc16bab6906cad9" }],
+  "env": {
+    "preview": {
+      "kv_namespaces": [{ "binding": "PROGRESS", "id": "a98ad2ca20674afaa95a2a6084071066" }]
+    }
+  }
 }

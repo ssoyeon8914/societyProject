@@ -28,6 +28,7 @@ import type { Question, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { learnHref } from "@/lib/routes";
 import { earnedBadgeIds } from "@/lib/growth";
+import { holdSync } from "@/lib/sync";
 import { clearRun, loadRun, runKey, saveRun } from "@/lib/stage-run";
 import { standardName } from "@/data/standard-names";
 import { QuestionFigure } from "@/components/question-figure";
@@ -176,6 +177,9 @@ function StageRun({
 
   // 다음 문제로 넘어가거나 화면을 나가면 읽기를 멈춘다.
   useEffect(() => stopSpeaking, [index]);
+
+  // 푸는 동안에는 다른 기기에서 받은 기록을 적용하지 않고, 끝내거나 나가면 맞춘다.
+  useEffect(() => (finished ? undefined : holdSync()), [finished]);
 
   // 한 문제라도 답하면 풀던 상태를 저장한다(끝내면 지운다).
   useEffect(() => {

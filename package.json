@@ -9,6 +9,7 @@
     "lint": "eslint",
     "deploy": "next build && wrangler pages deploy out --project-name=society-project",
     "preview": "node scripts/serve-out.mjs out",
+    "preview:sync": "wrangler pages dev out --ip 127.0.0.1 --port 43129",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
