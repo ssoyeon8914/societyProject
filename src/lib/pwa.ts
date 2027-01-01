@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { requestPersist } from "@/lib/persist";
 
 // 홈 화면 설치 상태. 크롬·안드로이드는 설치 창(beforeinstallprompt)을, 아이폰·아이패드는 공유 메뉴 안내를 쓴다.
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -18,7 +19,13 @@ export function listenForInstall() {
   window.addEventListener("appinstalled", () => {
     deferred = null;
     emit();
+    requestPersist();
   });
+  // 설치한 앱으로 열었으면 바로 기록 보존을 요청한다.
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (standalone) requestPersist();
 }
 
 function snapshot() {

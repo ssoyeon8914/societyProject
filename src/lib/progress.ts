@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { notify, subscribe } from "@/lib/papers";
 import { markChanged } from "@/lib/account";
+import { requestPersist } from "@/lib/persist";
 import { MAX_ATTEMPTS, MAX_HISTORY } from "@/lib/merge";
 import { scopedKey } from "@/lib/profiles";
 import { asChoiceQuestion } from "@/data/short-choices";
@@ -148,6 +149,7 @@ function write(data: ProgressData) {
   }
   notify();
   markChanged();
+  requestPersist();
 }
 
 // 기록 코드로 합친 기록을 저장할 때 쓴다.

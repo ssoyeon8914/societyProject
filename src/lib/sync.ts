@@ -6,6 +6,7 @@ import {
   cleanProfiles, cleanRecord, MAX_PROFILES, mergeProfiles, mergeRecords, stable, type ProfilesDoc, type RecordDoc,
 } from "@/lib/merge";
 import { notify } from "@/lib/papers";
+import { requestPersist } from "@/lib/persist";
 import {
   activeProfileId, newProfileId, readRegistry, registryKey, scopedKey, writeRegistry, type Profile,
 } from "@/lib/profiles";
@@ -273,7 +274,7 @@ export async function login(id: string, pw: string) {
   const remote = await fetchRemote(uid);
   applyRemote(uid, remote);
   setAccount(remote.account);
-  void navigator.storage?.persist?.().catch(() => undefined);
+  requestPersist();
   void syncNow();
 }
 
