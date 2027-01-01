@@ -106,29 +106,49 @@ function Pyramids() {
 
 function TownMap() {
   // 시청을 가운데에 둔 마을 그림(문항의 글과 같은 배치). 방향은 방위표로 읽는다.
-  const places = [
-    { x: 130, y: 34, name: "도서관" },
-    { x: 214, y: 100, name: "시장" },
-    { x: 130, y: 166, name: "기차역" },
-    { x: 46, y: 100, name: "공원" },
-  ];
+  const label = (x: number, y: number, name: string) => (
+    <text x={x} y={y} textAnchor="middle" fontSize="13" fontWeight="700" fill={INK} stroke="#fff" strokeWidth="4" paintOrder="stroke">
+      {name}
+    </text>
+  );
+  const tree = (x: number, y: number, r: number) => (
+    <>
+      <rect x={x - 1} y={y} width="2" height="8" fill="#7a5236" />
+      <circle cx={x} cy={y - 2} r={r} fill="#3f9a63" />
+    </>
+  );
   return (
-    <svg viewBox="0 0 280 200" role="img" aria-label="그림: 시청을 가운데에 둔 마을. 위쪽에 도서관, 오른쪽에 시장, 아래쪽에 기차역, 왼쪽에 공원이 있고 오른쪽 위에 방위표가 있다">
-      <line x1="130" y1="48" x2="130" y2="152" stroke={LINE} strokeWidth="8" strokeLinecap="round" />
-      <line x1="62" y1="100" x2="198" y2="100" stroke={LINE} strokeWidth="8" strokeLinecap="round" />
-      <rect x="104" y="86" width="52" height="28" rx="6" fill={INK} />
-      <text x="130" y="105" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff">시청</text>
-      {places.map((place) => (
-        <g key={place.name}>
-          <rect x={place.x - 26} y={place.y - 13} width="52" height="26" rx="6" fill={FILL} stroke={INK} strokeWidth="1.4" />
-          <text x={place.x} y={place.y + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill={INK}>{place.name}</text>
-        </g>
-      ))}
-      <g transform="translate(250 34)">
-        <polygon points="0,-20 6,0 0,-5 -6,0" fill={INK} />
-        <polygon points="0,20 6,0 0,5 -6,0" fill="#fff" stroke={INK} strokeWidth="1.2" />
-        <text x="0" y="-24" textAnchor="middle" fontSize="11" fontWeight="700" fill={INK}>북</text>
+    <svg viewBox="0 0 330 210" role="img" aria-label="그림: 시청을 가운데에 둔 마을. 위쪽에 도서관, 오른쪽에 시장, 아래쪽에 기차역, 왼쪽에 공원이 있고 오른쪽 위에 방위표가 있다">
+      {/* 길은 그림 칸이 더 넓거나 높아도 끝까지 이어지게 길게 긋는다. */}
+      <path d="M165 -300V510M-500 105H830" stroke="#e1e6ed" strokeWidth="15" />
+      <path d="M151 91h28v22h-28z" fill="#ffe7b8" />
+      <path d="M148 91l17-13 17 13z" fill="#5a46a8" />
+      <rect x="162.5" y="105" width="5" height="8" fill="#5b4636" />
+      {label(165, 129, "시청")}
+      <path d="M147 26h36v20h-36z" fill="#fff" stroke="#8795ab" />
+      <path d="M151 30h4v16h-4zM157 30h4v16h-4zM163 30h4v16h-4z" fill="#d1492f" />
+      <path d="M169 30h4v16h-4zM175 30h4v16h-4z" fill="#4f86c6" />
+      {label(165, 61, "도서관")}
+      <path d="M252 92h42v22h-42z" fill="#ffe7b8" />
+      <path d="M267 100h12v14h-12z" fill="#8a5a3a" />
+      <path d="M248 84h50v9h-50z" fill="#d1492f" />
+      <path d="M256 84h8v9h-8zM272 84h8v9h-8zM288 84h8v9h-8z" fill="#fff" />
+      {label(273, 129, "시장")}
+      <ellipse cx="56" cy="104" rx="32" ry="16" fill="#9fd3a8" />
+      {tree(42, 96, 8)}
+      {tree(58, 92, 10)}
+      {tree(73, 97, 7)}
+      {label(56, 129, "공원")}
+      <rect x="141" y="160" width="48" height="20" rx="6" fill="#4f86c6" />
+      <path d="M146 164h9v7h-9zM160 164h9v7h-9zM174 164h9v7h-9z" fill="#fff" />
+      <path d="M130 184h70" stroke="#6b7280" strokeWidth="2.5" strokeDasharray="6 3" />
+      {label(165, 201, "기차역")}
+      <g transform="translate(298 36)">
+        <circle r="19" fill="#fff" />
+        <path d="M0-13L5 0H-5z" fill="#d1492f" />
+        <path d="M0 13L5 0H-5z" fill="#8795ab" />
       </g>
+      {label(298, 13, "북")}
     </svg>
   );
 }

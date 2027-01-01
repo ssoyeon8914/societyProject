@@ -5,11 +5,9 @@ import { useState, type FormEvent } from "react";
 import { getAccount } from "@/lib/account";
 import { localRecords, login, markAsked, readMeta } from "@/lib/sync";
 import { StudentShell } from "./student-shell";
+import { ArtStrip } from "./unit-card";
 import { ImportPanel } from "./sync-card";
-import { btnClass, Card } from "./ui";
-
-const INPUT =
-  "min-h-11 w-full rounded-(--stu-r) border-2 border-stu-line bg-stu-surf px-3 text-base outline-none focus:border-stu-pri";
+import { btnClass, INPUT } from "./ui";
 
 export function LoginPage() {
   const router = useRouter();
@@ -42,8 +40,9 @@ export function LoginPage() {
 
   return (
     <StudentShell>
-      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
-        <Card className="flex flex-col gap-3">
+      <main className="w-full flex-1">
+        <ArtStrip />
+        <div className="mx-auto flex w-full max-w-[420px] flex-col gap-3 px-4 py-5.5">
           {asking ? (
             <>
               <h1 className="text-lg font-extrabold">로그인했어요</h1>
@@ -52,10 +51,10 @@ export function LoginPage() {
           ) : (
             <form onSubmit={submit} className="flex flex-col gap-3">
               <div>
-                <h1 className="text-lg font-extrabold">기록 이어 가기</h1>
-                <p className="text-xs leading-5 text-stu-sub">받은 아이디로 로그인하면 여러 기기에서 기록이 이어져요.</p>
+                <h1 className="text-[22px] leading-snug font-extrabold">기록 이어 가기</h1>
+                <p className="mt-0.5 mb-1.5 text-sm text-stu-sub">받은 아이디로 로그인하면 여러 기기에서 기록이 이어져요.</p>
               </div>
-              <label className="flex flex-col gap-1 text-xs font-bold">
+              <label className="flex flex-col gap-1.5 text-[13px] font-bold">
                 아이디
                 <input
                   value={id}
@@ -67,7 +66,7 @@ export function LoginPage() {
                   className={INPUT}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-bold">
+              <label className="flex flex-col gap-1.5 text-[13px] font-bold">
                 비밀번호
                 <input
                   type="password"
@@ -85,7 +84,7 @@ export function LoginPage() {
               </button>
             </form>
           )}
-        </Card>
+        </div>
       </main>
     </StudentShell>
   );

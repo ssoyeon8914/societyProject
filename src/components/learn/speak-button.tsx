@@ -65,10 +65,10 @@ export function SpeakButton({ id, text, className }: { id: string; text: string;
       aria-label={active ? "읽기 멈추기" : "소리로 듣기"}
       aria-pressed={active}
       className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-full border transition-colors",
+        "grid size-9 shrink-0 place-items-center rounded-full transition-colors",
         active
-          ? "border-stu-pri bg-stu-pri text-white"
-          : "border-stu-line bg-stu-surf text-stu-pri hover:border-stu-pri",
+          ? "bg-stu-ink text-white"
+          : "bg-black/5 hover:bg-black/10",
         className,
       )}
     >

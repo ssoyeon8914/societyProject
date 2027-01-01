@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Check, X } from "lucide-react";
 import {
   addProfile,
   deleteProfile,
@@ -16,14 +16,14 @@ import { useAccount } from "@/lib/account";
 import { PROGRESS_KEY } from "@/lib/progress";
 import { EXAM_RUN_KEY, RUN_KEY } from "@/lib/stage-run";
 import { cn } from "@/lib/utils";
-import { btnClass, Card } from "./ui";
+import { btnClass, INPUT, Row } from "./ui";
 
-function Avatar({ name, className }: { name: string; className?: string }) {
+export function Avatar({ name, className }: { name: string; className?: string }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "grid size-7 shrink-0 place-items-center rounded-full bg-stu-pri text-xs font-black text-white",
+        "grid size-7 shrink-0 place-items-center rounded-full bg-[#ffd24a] text-xs font-bold text-stu-ink",
         className,
       )}
     >
@@ -37,11 +37,13 @@ function NameForm({
   label,
   initial = "",
   exceptId,
+  kind = "secondary",
   onDone,
 }: {
   label: string;
   initial?: string;
   exceptId?: string;
+  kind?: "primary" | "secondary";
   onDone: (name: string) => void;
 }) {
   const [name, setName] = useState(initial);
@@ -68,9 +70,9 @@ function NameForm({
           }}
           placeholder="별명 (예: 별빛탐험가)"
           aria-label={label}
-          className="min-h-10 min-w-0 flex-1 rounded-(--stu-r) border-2 border-stu-line bg-stu-surf px-3 text-sm outline-none focus:border-stu-pri"
+          className={cn(INPUT, "min-h-10.5 flex-1")}
         />
-        <button type="submit" className={cn(btnClass(), "min-h-10 w-auto px-3 text-sm")}>
+        <button type="submit" className={cn(btnClass(kind), "min-h-10.5 w-24 shrink-0 px-0 text-sm")}>
           {label}
         </button>
       </div>
@@ -79,34 +81,70 @@ function NameForm({
   );
 }
 
-// 학생 화면 머리말의 프로필 칩: 누르면 누구의 기록인지 고르거나 새 별명을 만든다.
+// 학생 화면 머리말의 프로필: 누르면 누구의 기록인지 고르거나 새 별명을 만든다.
+// 휴대폰에서는 아래에서 올라오는 창, 넓은 화면에서는 이름 아래에 펼쳐지는 창.
 export function ProfileChip() {
   const account = useAccount();
   const { list, activeProfile } = useProfiles();
   const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const button = opener.current;
+    panel.current?.focus();
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      button?.focus();
+    };
+  }, [open]);
+
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <button
+        ref={opener}
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
+        aria-haspopup="dialog"
         aria-label={`프로필: ${activeProfile.name}`}
-        className="inline-flex max-w-36 items-center gap-1.5 rounded-full border border-stu-line bg-stu-surf py-0.5 pr-2 pl-0.5 text-xs font-bold"
+        className="flex min-h-9 max-w-40 items-center gap-2 text-[13px] font-bold"
       >
-        <Avatar name={activeProfile.name} />
+        <Avatar name={activeProfile.name} className="size-6.5" />
         <span className="truncate">{activeProfile.name}</span>
-        <ChevronDown className="size-3.5 shrink-0 text-stu-sub" />
       </button>
       {open ? (
         <>
           <button
             type="button"
+            tabIndex={-1}
             aria-label="닫기"
-            className="fixed inset-0 z-20 cursor-default"
+            className="fixed inset-0 z-20 cursor-default bg-stu-ink/60 md:bg-transparent"
             onClick={() => setOpen(false)}
           />
-          <Card className="absolute top-full right-0 z-30 mt-2 flex w-72 flex-col gap-3 p-3">
-            <p className="text-sm font-bold">누구의 기록인가요?</p>
+          <div
+            ref={panel}
+            role="dialog"
+            aria-label="누구의 기록인가요?"
+            tabIndex={-1}
+            className="fixed inset-x-0 bottom-0 z-30 flex max-h-[85dvh] flex-col gap-3 overflow-y-auto rounded-t-[18px] bg-stu-surf px-4 pt-4 pb-[calc(1.1rem+env(safe-area-inset-bottom))] outline-none md:absolute md:inset-x-auto md:top-full md:right-0 md:bottom-auto md:mt-1.5 md:w-88 md:rounded-[14px] md:border md:border-stu-line-2 md:pb-4 md:shadow-lg"
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-[19px] font-extrabold md:text-base">누구의 기록인가요?</p>
+              <button
+                type="button"
+                aria-label="닫기"
+                onClick={() => setOpen(false)}
+                className="grid size-8.5 place-items-center rounded-full bg-black/5 hover:bg-black/10"
+              >
+                <X className="size-4.5" />
+              </button>
+            </div>
             <ul className="flex flex-col gap-1">
               {list.map((profile) => (
                 <li key={profile.id}>
@@ -116,38 +154,52 @@ export function ProfileChip() {
                       switchProfile(profile.id);
                       setOpen(false);
                     }}
+                    aria-pressed={profile.id === activeProfile.id}
                     className={cn(
-                      "flex min-h-10 w-full items-center gap-2 rounded-xl px-2 text-left text-sm font-bold",
-                      profile.id === activeProfile.id ? "bg-stu-pri-50 text-stu-pri" : "hover:bg-stu-bg",
+                      "flex min-h-12 w-full items-center gap-3 rounded-(--stu-r) px-3 text-left text-sm font-bold",
+                      profile.id === activeProfile.id ? "bg-stu-bg" : "hover:bg-stu-bg",
                     )}
                   >
-                    <Avatar name={profile.name} />
+                    <Avatar name={profile.name} className="size-9 text-[15px]" />
                     <span className="flex-1 truncate">{profile.name}</span>
-                    {profile.id === activeProfile.id ? <Check className="size-4" /> : null}
+                    {profile.id === activeProfile.id ? (
+                      <Check className="size-5 text-stu-ok" strokeWidth={3} aria-hidden />
+                    ) : null}
                   </button>
                 </li>
               ))}
             </ul>
             <NameForm
               label="추가"
+              kind="primary"
               onDone={(name) => {
                 addProfile(name);
                 setOpen(false);
               }}
             />
-            <p className="text-[11px] leading-4 text-stu-sub">
+            <p className="text-[12.5px] leading-[1.45] text-stu-sub">
               {account ? `${account.id} 계정으로 기록이 이어져요.` : "기록은 이 기기에만 저장돼요."} 실제 이름 대신 별명을 써
               주세요.
             </p>
-            {account ? null : (
-              <Link href="/login" onClick={() => setOpen(false)} className="text-right text-xs font-bold text-stu-pri">
-                로그인하고 기록 이어 가기 →
+            <div className="flex gap-2">
+              <Link
+                href="/me/settings"
+                onClick={() => setOpen(false)}
+                className={cn(btnClass("secondary"), "min-h-10.5 text-sm")}
+              >
+                프로필 관리
               </Link>
-            )}
-            <Link href="/me/settings" onClick={() => setOpen(false)} className="text-right text-xs font-bold text-stu-pri">
-              프로필 관리 →
-            </Link>
-          </Card>
+              {account ? null : (
+                <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className={cn(btnClass("secondary"), "min-h-10.5 text-sm")}
+                >
+                  로그인하기
+                </Link>
+              )}
+            </div>
+          </div>
         </>
       ) : null}
     </div>
@@ -155,18 +207,18 @@ export function ProfileChip() {
 }
 
 // 설정 화면의 프로필 관리: 이름 고치기, 다른 별명으로 바꾸기, 지우기.
-export function ProfileCard() {
+export function ProfileRow() {
   const account = useAccount();
   const { list, activeProfile } = useProfiles();
   const [confirming, setConfirming] = useState(false);
   const others = list.filter((profile) => profile.id !== activeProfile.id);
   return (
-    <Card className="flex flex-col gap-3">
+    <Row className="flex flex-col gap-2.5">
       <div className="flex items-center gap-2">
-        <Avatar name={activeProfile.name} className="size-9 text-sm" />
+        <Avatar name={activeProfile.name} className="size-9.5 text-[15px]" />
         <div className="min-w-0">
-          <h2 className="truncate text-base font-extrabold">{activeProfile.name}</h2>
-          <p className="text-xs text-stu-sub">지금 이 기록의 주인이에요</p>
+          <h3 className="truncate text-[15px] font-bold">{activeProfile.name}</h3>
+          <p className="text-[12.5px] text-stu-sub">지금 이 기록의 주인이에요</p>
         </div>
       </div>
       <NameForm
@@ -220,6 +272,6 @@ export function ProfileCard() {
           </button>
         )
       ) : null}
-    </Card>
+    </Row>
   );
 }

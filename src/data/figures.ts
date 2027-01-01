@@ -25,3 +25,7 @@ const FIGURE_OF: Record<string, FigureKey> = {
 export function figureOf(questionId: string): FigureKey | undefined {
   return FIGURE_OF[questionId];
 }
+
+export function hasFigure(questionId: string) {
+  return questionId in FIGURE_OF;
+}

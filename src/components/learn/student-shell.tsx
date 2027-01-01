@@ -25,13 +25,11 @@ export function StudentShell({ right, children }: { right?: ReactNode; children:
   return (
     <LevelContext value={theme}>
       <div className="stu flex min-h-dvh flex-col pb-20 md:pb-0" data-level={theme}>
-        <header className="sticky top-0 z-10 border-b border-stu-line bg-stu-surf">
-          <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-4 px-4 lg:px-7">
-            <Link href="/" className="flex items-center gap-2">
-              <span className="grid size-8 place-items-center rounded-[10px] bg-stu-pri text-white">
-                <Sprout className="size-4.5" />
-              </span>
-              <span className="text-[16px] font-black">사회 탐험</span>
+        {/* 별명 창이 아래 메뉴까지 덮도록 머리말을 아래 메뉴보다 위에 둔다. */}
+        <header className="sticky top-0 z-20 bg-stu-surf">
+          <div className="mx-auto flex h-14 w-full max-w-[1100px] items-center gap-4 px-4 lg:px-7">
+            <Link href="/" className="shrink-0 text-base font-extrabold">
+              사회 탐험
             </Link>
             <nav className="hidden gap-1 md:flex" aria-label="학생 메뉴">
               {TABS.map((tab) => (
@@ -40,15 +38,17 @@ export function StudentShell({ right, children }: { right?: ReactNode; children:
                   href={tab.href}
                   aria-current={isActive(tab.href) ? "page" : undefined}
                   className={cn(
-                    "rounded-[10px] px-3.5 py-2 text-sm font-bold",
-                    isActive(tab.href) ? "bg-stu-pri-50 text-stu-pri" : "text-stu-sub hover:text-stu-ink",
+                    "px-3 py-2 text-sm",
+                    isActive(tab.href)
+                      ? "font-extrabold shadow-[inset_0_-2px_var(--stu-ink)]"
+                      : "font-semibold text-stu-sub hover:text-stu-ink",
                   )}
                 >
                   {tab.label}
                 </Link>
               ))}
             </nav>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex min-w-0 items-center gap-3">
               <ProfileChip />
               {right}
             </div>
@@ -68,11 +68,11 @@ export function StudentShell({ right, children }: { right?: ReactNode; children:
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-16 flex-col items-center justify-center gap-1 text-xs font-bold",
-                  active ? "text-stu-pri" : "text-stu-sub",
+                  "flex h-15 flex-col items-center justify-center gap-1 text-xs",
+                  active ? "font-extrabold" : "font-semibold text-stu-sub",
                 )}
               >
-                <Icon className="size-6" />
+                <Icon className="size-5.5" />
                 {tab.label}
               </Link>
             );

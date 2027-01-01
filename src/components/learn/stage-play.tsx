@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getQuestionsByUnit } from "@/data/questions";
-import { choiceLabel, typeLabel } from "@/lib/builder";
+import { Check, X } from "lucide-react";
 import { gradeAnswer } from "@/lib/grading";
 import {
   forStudent,
@@ -20,7 +20,7 @@ import {
   type AttemptResult,
 } from "@/lib/progress";
 import { getChoiceHints } from "@/data/hints";
-import { NewBadgesCard } from "./growth-page";
+import { NewBadges } from "./growth-page";
 import { useLevel } from "./level";
 import { SpeakButton, stopSpeaking } from "./speak-button";
 import { questionSpeech, speechText } from "@/lib/speech";
@@ -32,16 +32,10 @@ import { holdSync } from "@/lib/sync";
 import { clearRun, loadRun, runKey, saveRun } from "@/lib/stage-run";
 import { standardName } from "@/data/standard-names";
 import { QuestionFigure } from "@/components/question-figure";
-import {
-  btnClass,
-  Buddy,
-  Card,
-  Chip,
-  MasteryRow,
-  Stars,
-  StepBar,
-  StuHeader,
-} from "./ui";
+import { BigStars, btnClass, INPUT, Percent, StepBar, StuHeader } from "./ui";
+import { hasFigure } from "@/data/figures";
+import { useMediaQuery } from "@/lib/use-media-query";
+import { UnitArt } from "./unit-art";
 
 type QuestionState = {
   answers: string[];
@@ -73,7 +67,7 @@ export function StagePlay({ unit, stage }: { unit: Unit; stage: number }) {
       key={`${stage}-${round}`}
       unit={unit}
       title={`스테이지 ${stage}`}
-      subtitle={`${standardName(standard.code)} · ${unit.title}`}
+      subtitle={standardName(standard.code)}
       info={{ stage, code: standard.code, text: standard.text }}
       run={{ key: runKey(unit.id, stage), stage }}
       pick={() => {
@@ -94,7 +88,7 @@ export function StagePlay({ unit, stage }: { unit: Unit; stage: number }) {
   );
 }
 
-// 틀린 문제 다시 풀기: 고른 문항을 같은 대화 방식으로 푼다. 별은 주지 않는다.
+// 틀린 문제 다시 풀기: 고른 문항을 같은 방식으로 푼다. 별은 주지 않는다.
 export function ReviewPlay({ unit, ids }: { unit: Unit; ids: string[] }) {
   const [round, setRound] = useState(0);
   return (
@@ -163,16 +157,19 @@ function StageRun({
   const [resumed, setResumed] = useState(Boolean(saved));
   const [finished, setFinished] = useState(false);
   const [draft, setDraft] = useState("");
-  const threadEnd = useRef<HTMLDivElement>(null);
+  const answerEnd = useRef<HTMLDivElement>(null);
+  // 넓은 화면은 왼쪽에 자료, 오른쪽에 질문과 답을 나란히 둔다.
+  const wide = useMediaQuery("(min-width: 1024px)");
 
   const level = useLevel();
   const question = questions[index];
   const current = states[index] ?? EMPTY_STATE;
-  const doneCount = states.filter((item) => item.result).length;
   const isLast = index === questions.length - 1;
 
+  // 답하면 힌트·풀이와 다음 버튼이 보이게, 다음 문제로 넘어가면 맨 위부터 보여 준다.
   useEffect(() => {
-    threadEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (current.answers.length > 0) answerEnd.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    else window.scrollTo({ top: 0 });
   }, [index, current.answers.length, current.result]);
 
   // 다음 문제로 넘어가거나 화면을 나가면 읽기를 멈춘다.
@@ -286,184 +283,136 @@ function StageRun({
     );
   }
 
-  return (
-    <>
-      <StuHeader
-        backHref={learnHref(unit.id)}
-        title={title}
-        subtitle={subtitle}
-        right={<Chip>{`${Math.min(index + 1, questions.length)} / ${questions.length}`}</Chip>}
-      >
-        <div className="mx-auto w-full max-w-[1200px] px-4 pb-3 lg:px-7">
-          <StepBar results={states.map((state) => state.result)} current={index} />
-        </div>
-      </StuHeader>
-
-      <div className="mx-auto grid w-full max-w-[1200px] flex-1 lg:grid-cols-[280px_1fr]">
-        <aside className="hidden flex-col gap-3 border-r border-stu-line bg-stu-surf p-5 lg:flex">
-          <p className="text-xs text-stu-sub">이 스테이지 문제</p>
-          <ol className="flex flex-col gap-2 text-sm">
-            {questions.map((item, i) => (
-              <li key={item.id} className="flex items-center justify-between gap-2">
-                <span
-                  className={cn(
-                    "truncate",
-                    i === index && "font-extrabold text-stu-pri",
-                    i > index && "text-stu-sub",
-                  )}
-                >
-                  {i + 1}. {i <= index ? typeLabel(item.type) : "───"}
-                </span>
-                <ResultChip result={states[i]?.result ?? null} active={i === index} />
-              </li>
-            ))}
-          </ol>
-          <Card className="mt-auto p-3">
-            {info ? (
-              <>
-                <p className="text-xs text-stu-sub">이번 스테이지</p>
-                <p className="mt-1 text-[14px] leading-5 font-bold">{standardName(info.code)}</p>
-              </>
-            ) : (
-              <p className="text-[13px] leading-5">
-                한 번에 맞힌 문제는 다시 볼 문제에서 빠져요.
-              </p>
-            )}
-          </Card>
-        </aside>
-
-        <div className="flex min-w-0 flex-col">
-          <div className="flex-1 px-4 py-5">
-            <div className="mx-auto flex w-full max-w-[620px] flex-col gap-3">
-              {resumed ? (
-                <Card className="flex items-center justify-between gap-3 border-stu-pri bg-stu-pri-50 p-3">
-                  <p className="text-sm font-bold text-stu-pri">
-                    지난번에 풀던 곳부터 이어서 풀어요 ({doneCount}/{questions.length})
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onRetry}
-                    className="shrink-0 rounded-lg border border-stu-line bg-stu-surf px-2.5 py-1 text-xs font-bold text-stu-sub hover:text-stu-ink"
-                  >
-                    처음부터
-                  </button>
-                </Card>
-              ) : null}
-              <BotBubble speak={{ id: `q-${question.id}`, text: questionSpeech(question) }}>
-                <span className="text-xs text-stu-sub">
-                  {index + 1}번째 문제 · {typeLabel(question.type)}
-                </span>
-                {question.stimulus ? (
-                  <pre className="my-2 rounded-xl border border-dashed border-stu-line bg-stu-bg p-3 font-sans text-[14px] leading-6 whitespace-pre-wrap">
-                    {question.stimulus}
-                  </pre>
-                ) : null}
-                <QuestionFigure questionId={question.id} />
-                <p className="text-[17px] leading-relaxed font-bold">{question.stem}</p>
-              </BotBubble>
-
-              {current.answers.map((answer, i) => (
-                <ThreadTurn
-                  key={i}
-                  question={question}
-                  answer={answer}
-                  hint={i === 0 ? current.hint : ""}
-                />
-              ))}
-
-              {current.result ? <Feedback question={question} result={current.result} /> : null}
-              <div ref={threadEnd} />
-            </div>
-          </div>
-
-          <div className="sticky bottom-0 border-t border-stu-line bg-stu-surf px-4 py-3">
-            <div className="mx-auto w-full max-w-[620px]">
-              {current.result ? (
-                <button type="button" className={btnClass()} onClick={goNext}>
-                  {isLast ? "결과 보기" : "다음 문제"}
-                </button>
-              ) : (
-                <AnswerPad
-                  question={question}
-                  removed={[...current.removed, ...current.answers]}
-                  draft={draft}
-                  onDraft={setDraft}
-                  onSubmit={submit}
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function ResultChip({ result, active }: { result: AttemptResult | null; active: boolean }) {
-  if (result === "first") return <Chip tone="ok">한 번에</Chip>;
-  if (result === "hint") return <Chip>힌트 보고</Chip>;
-  if (result === "miss") return <Chip tone="rev">다시 볼 문제</Chip>;
-  if (active) return <Chip>푸는 중</Chip>;
-  return null;
-}
-
-function BotBubble({
-  tone,
-  speak,
-  children,
-}: {
-  tone?: "ok" | "rev";
-  speak?: { id: string; text: string };
-  children: React.ReactNode;
-}) {
-  // 중고등 테마에서는 캐릭터 없이 말풍선만 보여 준다.
-  const level = useLevel();
-  return (
-    <div className="flex items-start gap-2.5">
-      {level === "el" ? <Buddy /> : null}
-      <div
+  const figure = hasFigure(question.id);
+  const stem = (
+    <div className="flex items-start gap-2">
+      <h1
         className={cn(
-          "max-w-[86%] rounded-2xl rounded-tl-md border px-3.5 py-2.5 text-[15px] leading-relaxed",
-          tone === "ok" && "border-[#bfe6cc] bg-stu-ok-50",
-          tone === "rev" && "border-[#fbd5b5] bg-stu-rev-50",
-          !tone && "border-stu-line bg-stu-surf",
+          "min-w-0 flex-1 leading-[1.42] font-bold",
+          wide ? "text-[23px]" : figure || question.stimulus ? "text-[19px]" : "text-[21px]",
         )}
       >
-        {children}
+        {question.stem}
+      </h1>
+      <SpeakButton id={`q-${question.id}`} text={questionSpeech(question)} />
+    </div>
+  );
+  const resumeNote = resumed ? (
+    <div className="flex items-center justify-between gap-3 text-[12.5px] text-stu-sub">
+      <span>지난번에 풀던 곳부터 이어서 풀어요</span>
+      <button type="button" onClick={onRetry} className="shrink-0 font-bold text-stu-pri-d hover:underline">
+        처음부터
+      </button>
+    </div>
+  ) : null;
+  // 그림이 없는 문제는 남는 자리를 단원 그림으로 채운다.
+  // 높이가 64px도 안 남으면 그림이 다음 줄(칸 오른쪽 바깥)로 밀려나 보이지 않는다.
+  const art =
+    !figure && level === "el" ? (
+      <div
+        className={cn(
+          "relative min-h-0 flex-1",
+          !wide && (question.type === "short" ? "max-h-32 md:max-h-64" : "max-h-59 md:max-h-96"),
+        )}
+      >
+        <div className="absolute inset-0 flex flex-col flex-wrap overflow-hidden rounded-(--stu-r)">
+          <span className="h-0 w-full" />
+          <UnitArt unitId={unit.id} className="min-h-16 w-full flex-1 basis-16 rounded-(--stu-r)" />
+        </div>
       </div>
-      {speak ? <SpeakButton id={speak.id} text={speak.text} /> : null}
+    ) : null;
+  // 차분한 화면에서 자료가 없는 문제는 왼쪽이 비므로 질문을 왼쪽에 둔다.
+  const stemRight = wide && Boolean(art || figure || question.stimulus);
+
+  return (
+    <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[1fr_minmax(430px,40%)]">
+      <div className="unit-tint flex flex-1 flex-col">
+        <StuHeader
+          backHref={learnHref(unit.id)}
+          title={title}
+          subtitle={subtitle}
+          right={<b className="shrink-0">{`${Math.min(index + 1, questions.length)} / ${questions.length}`}</b>}
+        >
+          <div className="px-4 pb-2 lg:px-7">
+            <StepBar results={states.map((state) => state.result)} current={index} />
+          </div>
+        </StuHeader>
+        <div className="flex flex-1 flex-col gap-2.5 px-4 pt-1 pb-3.5 lg:gap-4 lg:px-7 lg:pt-3 lg:pb-7">
+          {wide ? null : resumeNote}
+          {wide ? null : art}
+          {stemRight ? null : stem}
+          {question.stimulus ? (
+            <pre className="font-sans text-[14.5px] leading-[1.6] whitespace-pre-wrap lg:text-base">{question.stimulus}</pre>
+          ) : null}
+          <QuestionFigure
+            questionId={question.id}
+            className="relative min-h-48 flex-1 overflow-hidden rounded-(--stu-r) bg-white lg:min-h-80 [&>svg]:absolute [&>svg]:inset-0 [&>svg]:size-full"
+          />
+          {wide ? art : null}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2.5 bg-stu-surf px-4 pt-3.5 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:gap-4 lg:px-8 lg:py-8 lg:in-data-[level=hs]:border-l lg:in-data-[level=hs]:border-stu-line">
+        {stemRight ? stem : null}
+        <AnswerPad
+          key={question.id}
+          question={question}
+          state={current}
+          draft={draft}
+          onDraft={setDraft}
+          onSubmit={submit}
+        />
+        <div aria-live="polite" className="flex flex-col gap-2.5 empty:hidden">
+          {current.hint && !current.result ? (
+            <Note tone="rev" speak={{ id: `h-${question.id}`, text: speechText(current.hint) }}>
+              {current.hint}
+            </Note>
+          ) : null}
+          {current.result ? <Feedback question={question} result={current.result} /> : null}
+        </div>
+        {current.result ? (
+          <button type="button" className={btnClass()} onClick={goNext}>
+            {isLast ? "결과 보기" : "다음 문제"}
+          </button>
+        ) : null}
+        <div ref={answerEnd} className="scroll-mb-4" />
+        {wide ? (
+          <div className="mt-auto flex flex-col gap-1.5">
+            {resumeNote}
+            <p className="text-[12.5px] text-stu-sub">
+              {question.type === "choice"
+                ? "키보드 1~4로 고르고 Enter로 넘어가요."
+                : question.type === "ox"
+                  ? "키보드 O, X로 고르고 Enter로 넘어가요."
+                  : "답을 쓰고 Enter를 눌러요."}
+            </p>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
 
-function answerText(question: Question, answer: string) {
-  if (question.type === "choice" && question.choices) {
-    return question.choices[Number(answer)] ?? answer;
-  }
-  return answer;
-}
-
-function ThreadTurn({
-  question,
-  answer,
-  hint,
+// 힌트와 풀이를 보여 주는 칸
+function Note({
+  tone,
+  speak,
+  children,
 }: {
-  question: Question;
-  answer: string;
-  hint: string;
+  tone: "ok" | "rev";
+  speak: { id: string; text: string };
+  children: React.ReactNode;
 }) {
-  // 힌트는 처음 틀렸을 때만 생기므로 첫 답 바로 아래에 보여 준다.
   return (
-    <>
-      <p className="max-w-[86%] self-end rounded-2xl rounded-tr-md bg-stu-pri px-3.5 py-2.5 text-[15px] font-bold text-white">
-        {answerText(question, answer)}
-      </p>
-      {hint ? (
-        <BotBubble tone="rev" speak={{ id: `h-${question.id}`, text: speechText(hint) }}>
-          {hint}
-        </BotBubble>
-      ) : null}
-    </>
+    <div
+      className={cn(
+        "flex items-start gap-2 rounded-(--stu-r) py-2.5 pr-2 pl-3.5 text-sm leading-[1.55]",
+        tone === "ok" ? "bg-stu-ok-50" : "bg-stu-rev-50",
+      )}
+    >
+      <div className="min-w-0 flex-1 self-center">{children}</div>
+      <SpeakButton id={speak.id} text={speak.text} className="size-8" />
+    </div>
   );
 }
 
@@ -472,8 +421,10 @@ function Feedback({ question, result }: { question: Question; result: AttemptRes
   if (result === "miss") {
     const answer =
       question.type === "choice" && question.choices
-        ? `${choiceLabel(Number(question.answer))} ${question.choices[Number(question.answer)]}`
-        : question.answer;
+        ? `${Number(question.answer) + 1}번 ${question.choices[Number(question.answer)]}`
+        : question.type === "ox"
+          ? question.answer === "O" ? "○ 맞아요" : "✕ 아니에요"
+          : question.answer;
     const spoken =
       question.type === "choice" && question.choices
         ? `${Number(question.answer) + 1}번, ${question.choices[Number(question.answer)]}`
@@ -481,16 +432,16 @@ function Feedback({ question, result }: { question: Question; result: AttemptRes
           ? question.answer === "O" ? "오" : "엑스"
           : question.answer;
     return (
-      <BotBubble
+      <Note
         tone="rev"
         speak={{ id: `f-${question.id}`, text: speechText(`정답은 ${spoken}. ${question.explanation}`) }}
       >
         <b>정답: {answer}</b>
-        <span className="mt-1 block">{question.explanation}</span>
-        <span className="mt-1 block text-xs text-stu-sub">
+        <span className="block">{question.explanation}</span>
+        <span className="mt-0.5 block text-[12.5px] text-stu-sub">
           {level === "el" ? "다시 볼 문제에 넣어 둘게요." : "다시 볼 문제에 추가했어요."}
         </span>
-      </BotBubble>
+      </Note>
     );
   }
   const praise =
@@ -502,30 +453,45 @@ function Feedback({ question, result }: { question: Question; result: AttemptRes
         ? "정답이에요."
         : "힌트를 보고 맞혔어요.";
   return (
-    <BotBubble tone="ok" speak={{ id: `f-${question.id}`, text: speechText(`${praise} ${question.explanation}`) }}>
-      <b>
-        {level === "el"
-          ? result === "first"
-            ? "딩동댕! 🎉"
-            : "맞았어요! 👍"
-          : result === "first"
-            ? "정답이에요."
-            : "힌트를 보고 맞혔어요."}
-      </b>{" "}
-      {question.explanation}
-    </BotBubble>
+    <Note tone="ok" speak={{ id: `f-${question.id}`, text: speechText(`${praise} ${question.explanation}`) }}>
+      <b className="text-stu-ok">{praise}</b> {question.explanation}
+    </Note>
   );
+}
+
+type Mark = "yes" | "no" | "off" | null;
+
+// 답을 고르고 난 뒤의 표시: 정답은 초록 ✓, 내가 고른 틀린 답은 주황 ✕, 힌트로 지운 보기는 흐리게.
+function markOf(question: Question, state: QuestionState, value: string): Mark {
+  if (state.result && value === question.answer) return "yes";
+  if (state.answers.includes(value)) return "no";
+  return state.result || state.removed.includes(value) ? "off" : null;
+}
+
+const markClass = (mark: Mark) =>
+  cn(
+    "rounded-(--stu-r) border-[1.5px] font-semibold",
+    mark === null && "border-stu-line-2 bg-stu-surf hover:border-stu-pri hover:bg-stu-pri-50",
+    mark === "yes" && "border-stu-ok bg-stu-ok-50",
+    mark === "no" && "border-stu-rev bg-stu-rev-50 line-through",
+    mark === "off" && "border-stu-line-2 bg-stu-surf opacity-45",
+  );
+
+function MarkIcon({ mark }: { mark: Mark }) {
+  if (mark === "yes") return <Check aria-label="정답" className="ml-auto size-5 shrink-0 text-stu-ok" strokeWidth={3} />;
+  if (mark === "no") return <X aria-label="틀린 답" className="ml-auto size-5 shrink-0 text-stu-rev" strokeWidth={3} />;
+  return null;
 }
 
 function AnswerPad({
   question,
-  removed,
+  state,
   draft,
   onDraft,
   onSubmit,
 }: {
   question: Question;
-  removed: string[];
+  state: QuestionState;
   draft: string;
   onDraft: (value: string) => void;
   onSubmit: (answer: string) => void;
@@ -533,25 +499,21 @@ function AnswerPad({
   if (question.type === "choice" && question.choices) {
     const short = question.choices.every((choice) => choice.length <= 12);
     return (
-      <div className={cn("grid gap-2", short ? "grid-cols-2" : "grid-cols-1")}>
+      <div className={cn("grid gap-2 lg:grid-cols-1", short ? "grid-cols-2" : "grid-cols-1")}>
         {question.choices.map((choice, i) => {
           const value = String(i);
-          const off = removed.includes(value);
+          const mark = markOf(question, state, value);
           return (
             <button
               key={choice}
               type="button"
-              disabled={off}
+              disabled={mark !== null}
               onClick={() => onSubmit(value)}
-              className={cn(
-                "flex min-h-12 items-center gap-2.5 rounded-(--stu-r) border-2 border-stu-line bg-stu-surf px-3 py-2 text-left text-[15px] font-semibold hover:border-stu-pri hover:bg-stu-pri-50",
-                off && "pointer-events-none opacity-35 line-through",
-              )}
+              className={cn(markClass(mark), "flex min-h-12.5 items-center gap-2.5 px-3 py-2 text-left text-base leading-snug")}
             >
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#f1f3f7] text-[13px] font-bold text-stu-sub">
-                {i + 1}
-              </span>
-              {choice}
+              <span className="shrink-0 text-sm font-bold text-stu-sub">{i + 1}</span>
+              <span className="min-w-0">{choice}</span>
+              <MarkIcon mark={mark} />
             </button>
           );
         })}
@@ -561,40 +523,74 @@ function AnswerPad({
   if (question.type === "ox") {
     return (
       <div className="grid grid-cols-2 gap-2">
-        {(["O", "X"] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => onSubmit(value)}
-            className="min-h-14 rounded-(--stu-r) border-2 border-stu-line bg-stu-surf text-2xl font-black hover:border-stu-pri hover:bg-stu-pri-50"
-          >
-            {value === "O" ? "○" : "✕"}
-            <span className="sr-only">{value === "O" ? "맞다" : "아니다"}</span>
-          </button>
-        ))}
+        {(["O", "X"] as const).map((value) => {
+          const mark = markOf(question, state, value);
+          return (
+            <button
+              key={value}
+              type="button"
+              disabled={mark !== null}
+              onClick={() => onSubmit(value)}
+              className={cn(
+                markClass(mark),
+                "flex flex-col items-center justify-center gap-2 text-base",
+                // 답한 뒤에는 풀이가 들어갈 자리를 만든다.
+                state.result ? "min-h-24" : "min-h-38",
+              )}
+            >
+              <svg viewBox="0 0 40 40" aria-hidden className={state.result ? "size-10" : "size-16"}>
+                <path
+                  d={value === "O" ? "M20 6a14 14 0 100 28 14 14 0 000-28z" : "M8 8l24 24M32 8L8 32"}
+                  fill="none"
+                  stroke={mark === "yes" ? "var(--stu-ok)" : mark === "no" ? "var(--stu-rev)" : "var(--stu-ink)"}
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>
+                {value === "O" ? "맞아요" : "아니에요"}
+                {mark === "yes" ? <span className="sr-only"> 정답</span> : null}
+                {mark === "no" ? <span className="sr-only"> 내가 고른 틀린 답</span> : null}
+              </span>
+            </button>
+          );
+        })}
       </div>
     );
   }
+  const last = state.answers[state.answers.length - 1];
   return (
-    <form
-      className="flex gap-2"
-      onSubmit={(event: FormEvent) => {
-        event.preventDefault();
-        onSubmit(draft);
-      }}
-    >
-      <input
-        value={draft}
-        onChange={(event) => onDraft(event.target.value)}
-        placeholder="답을 써 주세요"
-        aria-label="답"
-        autoFocus
-        className="min-h-12 min-w-0 flex-1 rounded-(--stu-r) border-2 border-stu-line bg-stu-surf px-3.5 text-base outline-none focus:border-stu-pri"
-      />
-      <button type="submit" disabled={!draft.trim()} className={cn(btnClass(), "w-24 shrink-0")}>
-        보내기
-      </button>
-    </form>
+    <>
+      {last ? (
+        <p className="text-sm">
+          <span className="text-stu-sub">내 답</span>{" "}
+          <b className={state.result && state.result !== "miss" ? "text-stu-ok" : "text-stu-rev"}>
+            {last} {state.result && state.result !== "miss" ? "✓" : "✕"}
+          </b>
+        </p>
+      ) : null}
+      {state.result ? null : (
+        <form
+          className="flex gap-2"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            onSubmit(draft);
+          }}
+        >
+          <input
+            value={draft}
+            onChange={(event) => onDraft(event.target.value)}
+            placeholder="답을 써 주세요"
+            aria-label="답"
+            autoFocus
+            className={cn(INPUT, "min-h-12.5 flex-1")}
+          />
+          <button type="submit" disabled={!draft.trim()} className={cn(btnClass(), "min-h-12.5 w-22 shrink-0")}>
+            보내기
+          </button>
+        </form>
+      )}
+    </>
   );
 }
 
@@ -629,58 +625,58 @@ function StageClear({
       <StuHeader
         backHref={learnHref(unit.id)}
         title={info ? `스테이지 ${info.stage} 완료` : "다시 풀기 완료"}
-        subtitle={info ? `${standardName(info.code)} · ${unit.title}` : unit.title}
+        subtitle={info ? standardName(info.code) : unit.title}
       />
-      <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-3 px-4 py-6">
-        <div className="text-center">
-          {info && level === "el" ? (
-            <>
-              <Stars count={stars} className="text-5xl" />
-              <p className="mt-2 text-xl font-extrabold">{CLEAR_MESSAGE[stars]}</p>
-            </>
-          ) : info ? (
-            <p className="mt-2 text-xl font-extrabold">
+      <div className="unit-tint px-4 pt-1 pb-5 text-center">
+        {info && level === "el" ? (
+          <>
+            <BigStars count={stars} />
+            <h1 className="mt-1.5 text-[26px] leading-tight font-extrabold">{CLEAR_MESSAGE[stars]}</h1>
+            <p className="mt-0.5 text-sm">
               {states.length}문제 중 {first}문제를 한 번에 맞혔어요
             </p>
-          ) : (
-            <p className="mt-2 text-xl font-extrabold">
-              {first > 0 ? `${first}문제를 다시 볼 문제에서 뺐어요!` : "한 번 더 해 볼까요?"}
-            </p>
-          )}
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            ["한 번에", first],
-            ["힌트 보고", hint],
-            ["다시 볼 문제", miss],
-          ].map(([label, value]) => (
-            <Card key={label} className="p-2.5 text-center">
-              <p className="text-2xl font-black">{value}</p>
-              <p className="text-xs text-stu-sub">{label}</p>
-            </Card>
-          ))}
-        </div>
-        {info ? (
-          <>
-            <Card>
-              <p className="mb-2 text-sm font-bold">숙달도 변화</p>
-              <MasteryRow label={`스테이지 ${info.stage}`} value={mastery} />
-              <p className="mt-2 text-xs text-stu-sub">
-                {startMastery === null ? "처음 풀었어요" : `${startMastery}%`} → {mastery ?? 0}%
-              </p>
-            </Card>
-            {level === "el" ? (
-              <p className="text-center text-xs text-stu-sub">
-                별은 한 번에 맞힌 비율로 정해요 (60% ★ · 80% ★★ · 100% ★★★)
-              </p>
-            ) : null}
+            <p className="mt-1 text-[12.5px] text-stu-sub">한 번에 맞힌 비율 60% ★ · 80% ★★ · 100% ★★★</p>
           </>
+        ) : (
+          <h1 className="pt-3 text-xl font-extrabold">
+            {info
+              ? `${states.length}문제 중 ${first}문제를 한 번에 맞혔어요`
+              : first > 0
+                ? `${first}문제를 다시 볼 문제에서 뺐어요!`
+                : "한 번 더 해 볼까요?"}
+          </h1>
+        )}
+      </div>
+      <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-4 pt-3.5 pb-4">
+        <dl className="grid grid-cols-3 pb-3 text-center">
+          {(
+            [
+              ["한 번에", first, "text-stu-ok"],
+              ["힌트 보고", hint, ""],
+              ["다시 볼 문제", miss, miss > 0 ? "text-stu-rev" : ""],
+            ] as const
+          ).map(([label, value, tone]) => (
+            <div key={label} className="flex flex-col-reverse">
+              <dt className="text-[12.5px] text-stu-sub">{label}</dt>
+              <dd className={cn("text-[23px] leading-tight font-extrabold", tone)}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {info ? (
+          <div className="flex items-center justify-between gap-3 border-t border-stu-line py-2.5">
+            <div>
+              <p className="text-sm font-bold">숙달도</p>
+              <p className="text-[12.5px] text-stu-sub">
+                {startMastery === null ? "이 스테이지를 처음 풀었어요" : `시작할 때 ${startMastery}%`}
+              </p>
+            </div>
+            <span className="text-[23px]">
+              <Percent value={mastery ?? 0} />
+            </span>
+          </div>
         ) : null}
-        <NewBadgesCard beforeIds={beforeBadges} />
-        <div className="mt-auto grid gap-2 sm:grid-cols-2">
-          <button type="button" className={btnClass("secondary")} onClick={onRetry}>
-            {info ? "새 문제로 다시 도전" : "한 번 더 풀기"}
-          </button>
+        <NewBadges beforeIds={beforeBadges} />
+        <div className="mt-auto grid gap-2 pt-5">
           <Link
             href={
               !info
@@ -693,6 +689,9 @@ function StageClear({
           >
             {!info ? "단원 지도로" : hasNext ? `스테이지 ${info.stage + 1}로` : "단원 평가 보러 가기"}
           </Link>
+          <button type="button" className={btnClass("secondary")} onClick={onRetry}>
+            {info ? "새 문제로 다시 도전" : "한 번 더 풀기"}
+          </button>
         </div>
       </main>
     </>

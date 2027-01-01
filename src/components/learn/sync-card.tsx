@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Cloud, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useAccount, type Account } from "@/lib/account";
 import { useProfiles } from "@/lib/profiles";
 import {
   importLocal, localRecords, logout, markAsked, readMeta, syncNow, useSyncState, type SyncState,
 } from "@/lib/sync";
 import { cn } from "@/lib/utils";
-import { btnClass, Card } from "./ui";
+import { btnClass, INPUT, Row } from "./ui";
 
 const STATUS: Record<SyncState, string> = {
   idle: "",
@@ -22,27 +22,29 @@ const STATUS: Record<SyncState, string> = {
 };
 
 // 설정 화면의 "기록 이어 가기": 로그인 안내, 동기화 상태, 로그아웃
-export function SyncCard() {
+export function SyncRow() {
   const account = useAccount();
   return (
-    <Card className="flex flex-col gap-2">
-      <h2 className="flex items-center gap-2 text-base font-extrabold">
-        <Cloud className="size-4 text-stu-pri" />
-        기록 이어 가기
-      </h2>
+    <Row className="flex flex-col gap-2">
       {account ? (
-        <AccountBox key={account.uid} account={account} />
-      ) : (
         <>
-          <p className="text-xs leading-5 text-stu-sub">
-            로그인하면 휴대폰·태블릿·PC에서 기록이 이어져요. 로그인하지 않아도 지금처럼 공부할 수 있어요.
-          </p>
-          <Link href="/login" className={cn(btnClass("secondary"), "min-h-10 text-sm")}>
+          <h3 className="text-[15px] font-bold">기록 이어 가기</h3>
+          <AccountBox key={account.uid} account={account} />
+        </>
+      ) : (
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-[15px] font-bold">기록 이어 가기</h3>
+            <p className="text-[12.5px] leading-[1.45] text-stu-sub">
+              로그인하면 휴대폰·태블릿·PC에서 기록이 이어져요. 로그인하지 않아도 공부할 수 있어요.
+            </p>
+          </div>
+          <Link href="/login" className={cn(btnClass(), "min-h-10 w-auto shrink-0 text-sm")}>
             로그인
           </Link>
-        </>
+        </div>
       )}
-    </Card>
+    </Row>
   );
 }
 
@@ -72,7 +74,7 @@ function AccountBox({ account }: { account: Account }) {
         <span className="text-xs text-stu-sub">{time ? ` · 마지막으로 맞춘 때 ${time}` : ""}</span>
       </p>
       {STATUS[state] ? (
-        <p role="status" className="text-xs leading-5 text-stu-sub">
+        <p role="status" className="text-[12.5px] leading-[1.5] text-stu-sub">
           {STATUS[state]}
         </p>
       ) : null}
@@ -106,7 +108,7 @@ function AccountBox({ account }: { account: Account }) {
       </div>
       {panel === "import" ? <ImportPanel onDone={() => setPanel("")} /> : null}
       {panel === "logout" || panel === "unsent" ? (
-        <div className="flex flex-col gap-2 rounded-xl bg-stu-bg p-3 text-xs leading-5">
+        <div className="flex flex-col gap-2 rounded-xl bg-stu-bg p-3 text-[12.5px] leading-[1.5]">
           {panel === "unsent" ? (
             <p role="alert">
               아직 올리지 못한 기록이 있어요. 지금 지우면 그 기록은 되살릴 수 없어요.
@@ -134,7 +136,7 @@ function AccountBox({ account }: { account: Account }) {
           </div>
         </div>
       ) : null}
-      <p className="text-[11px] leading-4 text-stu-sub">
+      <p className="text-xs leading-[1.5] text-stu-sub">
         아이폰은 사파리와 홈 화면 앱에서 각각 로그인해야 해요.
       </p>
     </>
@@ -173,7 +175,7 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
           <select
             value={chosen(profile.id)}
             onChange={(event) => setChoice((all) => ({ ...all, [profile.id]: event.target.value }))}
-            className="min-h-10 rounded-(--stu-r) border-2 border-stu-line bg-stu-surf px-2 text-sm"
+            className={cn(INPUT, "px-2")}
           >
             <option value="">담지 않기</option>
             <option value="new">새 별명으로 담기</option>
@@ -199,7 +201,7 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
           담기
         </button>
       </div>
-      <p className="text-[11px] leading-4 text-stu-sub">원래 기록은 이 기기에도 그대로 남아요.</p>
+      <p className="text-xs leading-[1.5] text-stu-sub">원래 기록은 이 기기에도 그대로 남아요.</p>
     </div>
   );
 }

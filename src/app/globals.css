@@ -57,6 +57,10 @@
   --color-stu-rev: var(--stu-rev);
   --color-stu-rev-50: var(--stu-rev-50);
   --color-stu-star: var(--stu-star);
+  --color-stu-star-ink: var(--stu-star-ink);
+  --color-stu-hint: var(--stu-hint);
+  --color-stu-line-2: var(--stu-line-2);
+  --color-stu-track: var(--stu-track);
   --color-stu-ink: var(--stu-ink);
   --color-stu-sub: var(--stu-sub);
   --color-stu-line: var(--stu-line);
@@ -145,34 +149,58 @@
   }
 }
 
-/* 학생 화면 디자인 규칙: 파랑 하나 중심, 초록=맞음·숙달, 주황=다시 볼 것, 노랑=보상 */
+/*
+ * 학생 화면 디자인 규칙("단원 색")
+ * - 파랑은 누르는 버튼·링크에만, 초록=맞음·숙달·마침, 주황=틀림·70% 미만·다시 볼 문제, 금색=별 그림, 남색=글자·지금 문제·고른 답.
+ * - 맞음/틀림은 색만으로 나타내지 않고 ✓·✕나 글자를 함께 쓴다.
+ * - 채운 파란 버튼은 한 화면에서 지금 할 일 하나에만 쓴다.
+ * - 단원마다 정한 색(--unit-tint, --unit-deep)은 data/unit-theme.ts의 unitStyle()이 준다.
+ */
 .stu {
-  --stu-pri: #2f6fed;
-  --stu-pri-d: #1e4fc2;
+  --stu-pri: #2360e0;
+  --stu-pri-d: #1a4cb8;
   --stu-pri-50: #eef3ff;
   --stu-pri-100: #dce6ff;
-  --stu-ok: #16a34a;
-  --stu-ok-50: #eaf7ef;
-  --stu-rev: #f97316;
-  --stu-rev-50: #fff3e8;
+  --stu-ok: #0f6a31;
+  --stu-ok-50: #def3e5;
+  --stu-hint: #8fd0a9;
+  --stu-rev: #a83608;
+  --stu-rev-50: #fff1e3;
   --stu-star: #ffb020;
-  --stu-ink: #1f2937;
-  --stu-sub: #6b7280;
-  --stu-line: #e3e8f0;
-  --stu-bg: #f5f7fb;
+  --stu-star-ink: #7a4b00;
+  --stu-ink: #1c2536;
+  --stu-sub: #5b6577;
+  --stu-line: #e2e6ec;
+  --stu-line-2: #c8cfda;
+  --stu-track: #dfe4ec;
+  --stu-bg: #f3f5f8;
   --stu-surf: #ffffff;
-  --stu-r: 16px;
-  --stu-lift: 0 3px 0 var(--stu-pri-d);
-  background: var(--stu-bg);
+  --stu-r: 12px;
+  --stu-rb: 9px;
+  background: var(--stu-surf);
   color: var(--stu-ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
-/* 중고등 테마: 같은 부품에서 모서리·그림자·주색만 바꾼다. */
+/* 단원 색 바탕. 옅은 색 위에서는 보조 글자를 조금 더 진하게 쓴다. */
+.unit-tint {
+  --stu-sub: #4a5466;
+  --stu-track: #ffffff;
+  background: var(--unit-tint, var(--stu-bg));
+}
+
+/* 중고등 테마(차분하게): 그림과 넓은 색을 빼고 왼쪽 색 띠만 남긴다. */
 .stu[data-level="hs"] {
-  --stu-pri: #2452c9;
-  --stu-pri-d: #1a3c99;
   --stu-r: 10px;
-  --stu-lift: none;
+}
+.stu[data-level="hs"] .unit-tint {
+  --stu-track: #dfe4ec;
+  background: var(--stu-surf);
+}
+.stu[data-level="hs"] .unit-band {
+  border: 1px solid var(--stu-line-2);
+  border-left: 8px solid var(--unit-deep, var(--stu-line-2));
 }
 
 .exam-sheet {

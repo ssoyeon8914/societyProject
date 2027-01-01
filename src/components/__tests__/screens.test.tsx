@@ -27,10 +27,10 @@ describe("진행 막대(StepBar)", () => {
     expect(bar.getAttribute("aria-label")).toBe("5문제 중 3문제 풀었어요");
     const cells = Array.from(bar.children).map((cell) => cell.className);
     expect(cells[0]).toContain("bg-stu-ok");
-    expect(cells[1]).toContain("bg-stu-pri");
+    expect(cells[1]).toContain("bg-stu-hint");
     expect(cells[2]).toContain("bg-stu-rev");
     expect(cells[3]).toContain("bg-stu-ink");
-    expect(cells[4]).toContain("bg-stu-pri-100");
+    expect(cells[4]).toContain("bg-stu-track");
   });
 });
 

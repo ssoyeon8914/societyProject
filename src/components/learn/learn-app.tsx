@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Lock } from "lucide-react";
 import { isExamOpen, isStageOpen, resolveLevel, useProgress } from "@/lib/progress";
 import { learnHref } from "@/lib/routes";
+import { unitStyle } from "@/data/unit-theme";
 import type { Unit } from "@/lib/types";
 import { ReviewPlay, StagePlay } from "./stage-play";
 import { UnitExam } from "./unit-exam";
@@ -37,7 +38,7 @@ export function LearnApp({ unit }: { unit: Unit }) {
   const level = resolveLevel(progress, unit.grade);
   return (
     <LevelContext value={level}>
-      <div className="stu flex min-h-dvh flex-col" data-level={level}>
+      <div className="stu flex min-h-dvh flex-col" data-level={level} style={unitStyle(unit)}>
         {screen}
       </div>
     </LevelContext>
@@ -50,7 +51,7 @@ function LockedNotice({ unit, reason }: { unit: Unit; reason: string }) {
     <>
       <StuHeader backHref={learnHref(unit.id)} title={unit.title} subtitle="아직 잠겨 있어요" />
       <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col items-center justify-center gap-4 px-4 py-10 text-center">
-        <span className="grid size-16 place-items-center rounded-full bg-[#cbd2de] text-white">
+        <span className="grid size-16 place-items-center rounded-full bg-stu-bg text-stu-sub">
           <Lock className="size-7" />
         </span>
         <p className="text-lg font-extrabold">{reason}</p>

@@ -20,18 +20,18 @@ export function StuHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-10 border-b border-stu-line bg-stu-surf">
-      <div className="mx-auto flex w-full max-w-[1200px] items-center gap-3 px-4 py-3 lg:px-7">
+    <header className="unit-tint sticky top-0 z-10 in-data-[level=hs]:border-b in-data-[level=hs]:border-stu-line">
+      <div className="mx-auto flex w-full max-w-[1100px] items-center gap-2.5 px-4 pt-2.5 pb-2 lg:px-7">
         <Link
           href={backHref}
           aria-label="닫기"
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-stu-bg text-stu-sub hover:text-stu-ink"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-black/5 hover:bg-black/10"
         >
-          <X className="size-4" />
+          <X className="size-4.5" />
         </Link>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] leading-tight font-bold">{title}</p>
-          {subtitle ? <p className="truncate text-xs text-stu-sub">{subtitle}</p> : null}
+          {subtitle ? <p className="truncate text-[12.5px] text-stu-sub">{subtitle}</p> : null}
         </div>
         {right}
       </div>
@@ -56,26 +56,12 @@ export function Chip({
         tone === "pri" && "bg-stu-pri-50 text-stu-pri",
         tone === "ok" && "bg-stu-ok-50 text-stu-ok",
         tone === "rev" && "bg-stu-rev-50 text-stu-rev",
-        tone === "gray" && "bg-[#f1f3f7] text-stu-sub",
+        tone === "gray" && "bg-stu-bg text-stu-sub",
         className,
       )}
     >
       {children}
     </span>
-  );
-}
-
-export function ProgressBar({ value, className }: { value: number; className?: string }) {
-  return (
-    <div
-      role="progressbar"
-      aria-valuenow={Math.round(value)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className={cn("h-2 overflow-hidden rounded-full bg-stu-pri-100", className)}
-    >
-      <div className="h-full rounded-full bg-stu-pri transition-[width]" style={{ width: `${value}%` }} />
-    </div>
   );
 }
 
@@ -85,7 +71,7 @@ export function MasteryRow({ label, value }: { label: string; value: number | nu
   return (
     <div className="flex items-center gap-2.5 text-[13px]">
       <span className="w-32 shrink-0 truncate text-stu-sub">{label}</span>
-      <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#eef1f6]">
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-stu-track">
         <div
           className={cn("h-full rounded-full", mastered ? "bg-stu-ok" : "bg-stu-rev")}
           style={{ width: `${value ?? 0}%` }}
@@ -102,7 +88,7 @@ export function Card({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "rounded-(--stu-r) border border-stu-line bg-stu-surf p-4 shadow-[0_2px_0_var(--stu-line)]",
+        "rounded-(--stu-r) border border-stu-line-2 bg-stu-surf p-4",
         className,
       )}
       {...props}
@@ -110,62 +96,92 @@ export function Card({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-const btnBase =
-  "flex min-h-12 w-full items-center justify-center gap-2 rounded-(--stu-r) px-4 text-base font-extrabold transition-colors disabled:cursor-not-allowed";
+// 설정처럼 자주 쓰지 않는 화면의 한 칸: 상자 대신 위쪽 선으로만 나눈다.
+export function Row({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("border-t border-stu-line py-3.5", className)} {...props} />;
+}
 
+const btnBase =
+  "flex min-h-11 w-full items-center justify-center gap-2 rounded-(--stu-rb) px-4 text-[15px] font-bold transition-colors disabled:cursor-not-allowed";
+
+// primary(채운 파랑)는 한 화면에서 지금 할 일 하나에만 쓴다.
 export function btnClass(kind: "primary" | "secondary" = "primary") {
   return cn(
     btnBase,
     kind === "primary"
-      ? "bg-stu-pri text-white shadow-(--stu-lift) hover:bg-stu-pri-d disabled:bg-[#cbd2de] disabled:shadow-none"
-      : "border-[1.5px] border-stu-line bg-stu-surf font-bold text-stu-pri hover:bg-stu-pri-50",
+      ? "bg-stu-pri text-white hover:bg-stu-pri-d disabled:bg-stu-track disabled:text-stu-sub"
+      : "border-[1.5px] border-stu-pri bg-stu-surf text-stu-pri hover:bg-stu-pri-50 disabled:opacity-45 disabled:hover:bg-stu-surf",
   );
+}
+
+// 글 쓰는 칸. 글자가 16px보다 작으면 아이폰에서 화면이 확대되므로 16px로 둔다.
+export const INPUT =
+  "min-h-11 w-full min-w-0 rounded-(--stu-rb) border-[1.5px] border-[#aeb7c4] bg-stu-surf px-3 text-base text-stu-ink outline-none placeholder:text-stu-sub focus:border-stu-pri";
+
+// 켜고 끄는 단추
+export function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={() => onChange(!on)}
+      className={cn("relative h-[25px] w-[42px] shrink-0 rounded-full transition-colors", on ? "bg-stu-pri" : "bg-[#8b93a1]")}
+    >
+      <span className={cn("absolute top-[3px] size-[19px] rounded-full bg-white transition-[left]", on ? "left-5" : "left-[3px]")} />
+    </button>
+  );
+}
+
+// 여럿 중 하나를 고르는 칸: 고른 것은 남색 테두리로 보인다.
+export function pickClass(active: boolean) {
+  return cn(
+    "rounded-(--stu-rb) border-[1.5px] text-[13px]",
+    active ? "border-stu-ink bg-stu-bg font-extrabold ring-[0.5px] ring-stu-ink" : "border-stu-line-2 bg-stu-surf font-medium hover:border-stu-pri",
+  );
+}
+
+// 숙달도 숫자: 70% 이상은 초록, 미만은 주황
+export function Percent({ value }: { value: number }) {
+  return <b className={value >= MASTERED_PERCENT ? "text-stu-ok" : "text-stu-rev"}>{value}%</b>;
 }
 
 export function Stars({ count, className }: { count: number; className?: string }) {
   return (
-    <span className={cn("tracking-[2px]", className)} aria-label={`별 ${count}개`}>
-      <span className="text-stu-star">{"★".repeat(count)}</span>
-      <span className="text-[#cbd2de]">{"★".repeat(3 - count)}</span>
+    <span role="img" aria-label={`별 3개 중 ${count}개`} className={cn("font-bold text-stu-star-ink", className)}>
+      {"★".repeat(count)}
+      {"☆".repeat(3 - count)}
     </span>
   );
 }
 
-// 안내 캐릭터: 주색 얼굴 하나만 쓴다. lg는 나의 성장 화면용.
-export function Buddy({ size = "md", className }: { size?: "md" | "lg"; className?: string }) {
-  const lg = size === "lg";
+const STAR_PATH = "M12 2l3 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.5l-6.4 3.7 1.6-7.1L1.8 9.3 9 8.6z";
+
+// 스테이지를 마쳤을 때 크게 보여 주는 별 세 개
+export function BigStars({ count }: { count: number }) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "relative block shrink-0 rounded-full bg-stu-pri",
-        lg ? "size-16" : "size-9",
-        className,
-      )}
-    >
-      <span
-        className={cn(
-          "absolute rounded-t-md rounded-b-sm bg-stu-star",
-          lg ? "top-[-9px] left-[14px] h-3 w-9" : "top-[-6px] left-[7px] h-2 w-[22px]",
-        )}
-      />
-      <span
-        className={cn("absolute rounded-full bg-white", lg ? "top-6 left-[17px] size-2" : "top-[13px] left-[9px] size-1.5")}
-      />
-      <span
-        className={cn("absolute rounded-full bg-white", lg ? "top-6 right-[17px] size-2" : "top-[13px] right-[9px] size-1.5")}
-      />
-      <span
-        className={cn(
-          "absolute rounded-b-full border-b-[2.5px] border-white",
-          lg ? "top-[38px] left-[22px] h-2 w-5" : "top-[21px] left-[12px] h-1.5 w-3",
-        )}
-      />
-    </span>
+    <div role="img" aria-label={`별 3개 중 ${count}개`} className="flex items-end justify-center gap-1">
+      {[0, 1, 2].map((index) => (
+        <svg
+          key={index}
+          viewBox="0 0 24 24"
+          className={cn(index === 1 ? "size-23" : "size-19", index === 0 && "-rotate-8", index === 2 && "rotate-8")}
+        >
+          <path
+            d={STAR_PATH}
+            fill={index < count ? "#ffb020" : "#fff"}
+            stroke={index < count ? "#c97a00" : "#c9a392"}
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ))}
+    </div>
   );
 }
 
-// 문제 수만큼 칸을 나눈 진행 막대: 한 번에 맞힘 초록, 힌트 보고 맞힘 파랑, 다시 볼 문제 주황, 지금 문제는 진하게.
+// 문제 수만큼 칸을 나눈 진행 막대: 한 번에 맞힘 초록, 힌트 보고 맞힘 연한 초록, 다시 볼 문제 주황, 지금 문제는 진하게.
 export function StepBar({
   results,
   current,
@@ -187,12 +203,12 @@ export function StepBar({
         <span
           key={index}
           className={cn(
-            "h-2 flex-1 rounded-full",
+            "h-[7px] flex-1 rounded-full",
             result === "first" && "bg-stu-ok",
-            result === "hint" && "bg-stu-pri",
+            result === "hint" && "bg-stu-hint",
             result === "miss" && "bg-stu-rev",
             !result && index === current && "bg-stu-ink",
-            !result && index !== current && "bg-stu-pri-100",
+            !result && index !== current && "bg-stu-track",
           )}
         />
       ))}
