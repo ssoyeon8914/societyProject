@@ -30,6 +30,8 @@ export type ProgressData = {
   exams: Record<string, ExamRecord>;
   // `${unitId}|${standardCode}` → 스테이지를 끝까지 푼 횟수(별 개수와 무관)
   clears: Record<string, number>;
+  // 최근 기록(최신이 뒤, 최대 30개)
+  history: HistoryItem[];
   // grade: 학생이 고른 학년(처음에는 없음), shortChoice: 3학년 단답을 보기에서 고르기(기본 켜짐)
   // stageSize·difficulty: 스테이지 문제 수와 먼저 뽑을 난이도
   settings: {
@@ -39,6 +41,8 @@ export type ProgressData = {
     shortChoice: boolean;
     stageSize: number;
     difficulty: StageDifficulty;
+    // 단원 평가 제한 시간(분), 0이면 없음
+    examMinutes: number;
   };
 };
 
@@ -47,6 +51,19 @@ export type ThemeSetting = "auto" | "el" | "hs";
 export type Level = "el" | "hs";
 
 export type ExamRecord = { best: number; last: number; t: number };
+
+// 스테이지: first/total(한 번에 맞힌 수), 다시 풀기: first/total, 단원 평가: score(100점 만점)와 correct/total
+export type HistoryItem = {
+  t: number;
+  unitId: string;
+  kind: "stage" | "review" | "exam";
+  stage?: number;
+  first?: number;
+  correct?: number;
+  total: number;
+  score?: number;
+};
+const MAX_HISTORY = 30;
 
 const EMPTY_RAW = "";
 
@@ -58,7 +75,8 @@ function emptyData(): ProgressData {
     review: [],
     exams: {},
     clears: {},
-    settings: { lockStages: true, theme: "auto", shortChoice: true, stageSize: STAGE_SIZE, difficulty: "mix" },
+    history: [],
+    settings: { lockStages: true, theme: "auto", shortChoice: true, stageSize: STAGE_SIZE, difficulty: "mix", examMinutes: 0 },
   };
 }
 
@@ -81,6 +99,14 @@ export function parseProgress(raw: string): ProgressData {
       review: Array.isArray(parsed.review) ? parsed.review : [],
       exams: parsed.exams && typeof parsed.exams === "object" ? parsed.exams : {},
       clears: parsed.clears && typeof parsed.clears === "object" ? parsed.clears : {},
+      history: Array.isArray(parsed.history)
+        ? parsed.history
+            .filter(
+              (item: Partial<HistoryItem> | null) =>
+                item && typeof item.t === "number" && typeof item.unitId === "string" && typeof item.total === "number",
+            )
+            .slice(-MAX_HISTORY)
+        : [],
       settings: {
         lockStages: parsed.settings?.lockStages !== false,
         theme: (["el", "hs"] as const).find((value) => value === parsed.settings?.theme) ?? "auto",
@@ -89,6 +115,9 @@ export function parseProgress(raw: string): ProgressData {
           ? Number(parsed.settings?.stageSize)
           : STAGE_SIZE,
         difficulty: (["easy", "hard"] as const).find((value) => value === parsed.settings?.difficulty) ?? "mix",
+        examMinutes: (EXAM_MINUTES as readonly number[]).includes(Number(parsed.settings?.examMinutes))
+          ? Number(parsed.settings?.examMinutes)
+          : 0,
         ...(typeof parsed.settings?.grade === "number" ? { grade: parsed.settings.grade } : {}),
       },
     };
@@ -201,7 +230,15 @@ export function setStudentGrade(grade: number) {
   write({ ...data, settings: { ...data.settings, grade } });
 }
 
-export function setStageOptions(options: { stageSize?: number; difficulty?: StageDifficulty }) {
+export function applyHistory(data: ProgressData, item: HistoryItem): ProgressData {
+  return { ...data, history: [...data.history, item].slice(-MAX_HISTORY) };
+}
+
+export function recordHistory(item: Omit<HistoryItem, "t">) {
+  write(applyHistory(parseProgress(readRaw()), { ...item, t: Date.now() }));
+}
+
+export function setStageOptions(options: { stageSize?: number; difficulty?: StageDifficulty; examMinutes?: number }) {
   const data = parseProgress(readRaw());
   write({ ...data, settings: { ...data.settings, ...options } });
 }
@@ -280,6 +317,7 @@ export function starsFor(firstCount: number, total = STAGE_SIZE) {
 }
 
 export const STAGE_SIZES = [3, 5, 10] as const;
+export const EXAM_MINUTES = [0, 10, 15, 20] as const;
 export type StageDifficulty = "easy" | "mix" | "hard";
 const DIFFICULTY_ORDER = ["기초", "기본", "심화"];
 

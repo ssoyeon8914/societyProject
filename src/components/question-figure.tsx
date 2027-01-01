@@ -104,12 +104,93 @@ function Pyramids() {
   );
 }
 
+function TownMap() {
+  // 시청을 가운데에 둔 마을 그림(문항의 글과 같은 배치). 방향은 방위표로 읽는다.
+  const places = [
+    { x: 130, y: 34, name: "도서관" },
+    { x: 214, y: 100, name: "시장" },
+    { x: 130, y: 166, name: "기차역" },
+    { x: 46, y: 100, name: "공원" },
+  ];
+  return (
+    <svg viewBox="0 0 280 200" role="img" aria-label="그림: 시청을 가운데에 둔 마을. 위쪽에 도서관, 오른쪽에 시장, 아래쪽에 기차역, 왼쪽에 공원이 있고 오른쪽 위에 방위표가 있다">
+      <line x1="130" y1="48" x2="130" y2="152" stroke={LINE} strokeWidth="8" strokeLinecap="round" />
+      <line x1="62" y1="100" x2="198" y2="100" stroke={LINE} strokeWidth="8" strokeLinecap="round" />
+      <rect x="104" y="86" width="52" height="28" rx="6" fill={INK} />
+      <text x="130" y="105" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff">시청</text>
+      {places.map((place) => (
+        <g key={place.name}>
+          <rect x={place.x - 26} y={place.y - 13} width="52" height="26" rx="6" fill={FILL} stroke={INK} strokeWidth="1.4" />
+          <text x={place.x} y={place.y + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill={INK}>{place.name}</text>
+        </g>
+      ))}
+      <g transform="translate(250 34)">
+        <polygon points="0,-20 6,0 0,-5 -6,0" fill={INK} />
+        <polygon points="0,20 6,0 0,5 -6,0" fill="#fff" stroke={INK} strokeWidth="1.2" />
+        <text x="0" y="-24" textAnchor="middle" fontSize="11" fontWeight="700" fill={INK}>북</text>
+      </g>
+    </svg>
+  );
+}
+
+function ScaleCompare() {
+  // 같은 크기 종이에 그린 두 지도. 막대 축척의 한 칸(1cm)이 나타내는 거리만 다르다.
+  const map = (x: number, label: string, unit: string) => (
+    <g key={label}>
+      <rect x={x} y="14" width="110" height="96" rx="6" fill={FILL} stroke={INK} strokeWidth="1.6" />
+      <text x={x + 55} y="66" textAnchor="middle" fontSize="15" fontWeight="800" fill={INK}>{label}</text>
+      <rect x={x + 10} y="90" width="30" height="8" fill={INK} />
+      <rect x={x + 40} y="90" width="30" height="8" fill="#fff" stroke={INK} strokeWidth="1.2" />
+      <text x={x + 10} y="86" textAnchor="middle" fontSize="9" fill={INK}>0</text>
+      <text x={x + 40} y="86" textAnchor="middle" fontSize="9" fill={INK}>{unit}</text>
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 260 140" role="img" aria-label="그림: 같은 크기의 가 지도와 나 지도. 가 지도의 막대 축척 한 칸은 100m, 나 지도의 한 칸은 1km">
+      {map(12, "가 지도", "100m")}
+      {map(138, "나 지도", "1km")}
+      <text x="130" y="132" textAnchor="middle" fontSize="11" fill={SUB}>막대 축척 한 칸 = 1cm</text>
+    </svg>
+  );
+}
+
+function SeoulTemp() {
+  // 서울의 월평균 기온(평년값을 어림). 문항 글의 1월·8월 값만 숫자로 적는다.
+  const temps = [-2, 1, 6, 13, 18, 23, 25, 26, 22, 15, 8, 0];
+  const zero = 110;
+  const k = 3;
+  return (
+    <svg viewBox="0 0 280 160" role="img" aria-label="그림: 서울의 월평균 기온 막대그래프. 1월은 약 영하 2도로 가장 낮고, 8월은 약 26도로 가장 높다">
+      <line x1="30" y1={zero} x2="270" y2={zero} stroke={INK} strokeWidth="1.2" />
+      <text x="24" y={zero + 4} textAnchor="end" fontSize="10" fill={SUB}>0℃</text>
+      <line x1="30" y1={zero - 30 * k} x2="270" y2={zero - 30 * k} stroke={LINE} strokeDasharray="3 3" />
+      <text x="24" y={zero - 30 * k + 4} textAnchor="end" fontSize="10" fill={SUB}>30℃</text>
+      {temps.map((t, i) => {
+        const x = 36 + i * 19.5;
+        const h = Math.abs(t) * k;
+        return (
+          <g key={i}>
+            <rect x={x} y={t >= 0 ? zero - h : zero} width="13" height={Math.max(h, 1)} fill={t >= 0 ? "#f59e0b" : "#3b82f6"} />
+            <text x={x + 6.5} y={zero + (t < 0 ? 20 : 14)} textAnchor="middle" fontSize="9" fill={SUB}>{i + 1}</text>
+          </g>
+        );
+      })}
+      <text x={36 + 6.5} y={zero + 34} textAnchor="middle" fontSize="10" fontWeight="700" fill={INK}>-2℃</text>
+      <text x={36 + 7 * 19.5 + 6.5} y={zero - 26 * k - 4} textAnchor="middle" fontSize="10" fontWeight="700" fill={INK}>26℃</text>
+      <text x="270" y="156" textAnchor="end" fontSize="10" fill={SUB}>(월)</text>
+    </svg>
+  );
+}
+
 const FIGURES: Record<FigureKey, () => React.ReactElement> = {
   compass: Compass,
   contour: Contour,
   "scale-bar": ScaleBar,
   "globe-grid": GlobeGrid,
   pyramids: Pyramids,
+  "town-map": TownMap,
+  "scale-compare": ScaleCompare,
+  "seoul-temp": SeoulTemp,
 };
 
 export function QuestionFigure({ questionId, className }: { questionId: string; className?: string }) {

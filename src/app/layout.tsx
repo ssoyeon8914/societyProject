@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Noto_Sans_KR, Noto_Serif_KR } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
 const sans = Noto_Sans_KR({
@@ -17,6 +18,8 @@ const serif = Noto_Serif_KR({
 });
 
 export const metadata: Metadata = {
+  appleWebApp: { capable: true, title: "사회 탐험", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
   title: {
     default: "사회 탐험 · 초등 사회",
     template: "%s · 사회 탐험",
@@ -35,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TooltipProvider>
           <div className="flex flex-1 flex-col">{children}</div>
           <Toaster />
+          <PwaRegister />
         </TooltipProvider>
       </body>
     </html>

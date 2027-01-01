@@ -164,3 +164,38 @@ export function Buddy({ size = "md", className }: { size?: "md" | "lg"; classNam
     </span>
   );
 }
+
+// 문제 수만큼 칸을 나눈 진행 막대: 한 번에 맞힘 초록, 힌트 보고 맞힘 파랑, 다시 볼 문제 주황, 지금 문제는 진하게.
+export function StepBar({
+  results,
+  current,
+}: {
+  results: ("first" | "hint" | "miss" | null)[];
+  current: number;
+}) {
+  const done = results.filter(Boolean).length;
+  return (
+    <div
+      role="progressbar"
+      aria-valuenow={done}
+      aria-valuemin={0}
+      aria-valuemax={results.length}
+      aria-label={`${results.length}문제 중 ${done}문제 풀었어요`}
+      className="flex gap-1"
+    >
+      {results.map((result, index) => (
+        <span
+          key={index}
+          className={cn(
+            "h-2 flex-1 rounded-full",
+            result === "first" && "bg-stu-ok",
+            result === "hint" && "bg-stu-pri",
+            result === "miss" && "bg-stu-rev",
+            !result && index === current && "bg-stu-ink",
+            !result && index !== current && "bg-stu-pri-100",
+          )}
+        />
+      ))}
+    </div>
+  );
+}

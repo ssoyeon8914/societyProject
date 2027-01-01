@@ -13,6 +13,7 @@ import {
   setLockStages,
   stageKey,
   useProgress,
+  EXAM_MINUTES,
   setStageOptions,
   STAGE_SIZES,
   type StageDifficulty,
@@ -482,7 +483,7 @@ const DIFFICULTIES: { value: StageDifficulty; label: string }[] = [
 
 // 스테이지 문제 수와 먼저 뽑을 난이도. 문항이 적은 스테이지는 있는 만큼 낸다.
 function StageOptionsCard() {
-  const { stageSize, difficulty } = useProgress().settings;
+  const { stageSize, difficulty, examMinutes } = useProgress().settings;
   const option = (active: boolean) =>
     cn(
       "min-h-10 rounded-[10px] border-[1.5px] px-2 text-[13px] font-bold",
@@ -518,6 +519,21 @@ function StageOptionsCard() {
             className={option(difficulty === item.value)}
           >
             {item.label}
+          </button>
+        ))}
+      </div>
+      <p className="-mb-1.5 text-xs text-stu-sub">단원 평가 제한 시간</p>
+      <div role="radiogroup" aria-label="단원 평가 제한 시간" className="grid grid-cols-4 gap-1.5">
+        {EXAM_MINUTES.map((minutes) => (
+          <button
+            key={minutes}
+            type="button"
+            role="radio"
+            aria-checked={examMinutes === minutes}
+            onClick={() => setStageOptions({ examMinutes: minutes })}
+            className={option(examMinutes === minutes)}
+          >
+            {minutes === 0 ? "없음" : `${minutes}분`}
           </button>
         ))}
       </div>

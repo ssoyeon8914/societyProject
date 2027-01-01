@@ -61,7 +61,10 @@ describe("학생용 성취기준 이름", () => {
 describe("문항 그림", () => {
   it("그림을 붙인 문항이 모두 있다", async () => {
     const { figureOf } = await import("@/data/figures");
-    const ids = ["g4-05-q01", "g4-05-q17", "g4-05-q14", "g4-05-q11", "g6-09-q02", "g6-09-q11", "g6-12-q11"];
+    const ids = [
+      "g4-05-q01", "g4-05-q17", "g4-05-q14", "g4-05-q11", "g4-05-q21", "g4-05-q23",
+      "g5-02-q10", "g6-09-q02", "g6-09-q11", "g6-12-q11",
+    ];
     for (const id of ids) {
       expect(QUESTIONS.some((q) => q.id === id), id).toBe(true);
       expect(figureOf(id), id).toBeDefined();

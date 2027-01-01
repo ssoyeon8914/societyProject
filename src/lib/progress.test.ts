@@ -3,6 +3,7 @@ import { getQuestionsByUnit } from "@/data/questions";
 import {
   applyAttempt,
   applyExam,
+  applyHistory,
   applyStageClear,
   hintFor,
   hintMessage,
@@ -49,13 +50,14 @@ describe("성장 기록", () => {
     expect(parseProgress("{broken").attempts).toEqual([]);
     const old = parseProgress(JSON.stringify({ attempts: [], best: { "u|A": 1 }, review: [] }));
     expect(old.exams).toEqual({});
-    expect(old.settings).toEqual({ lockStages: true, theme: "auto", shortChoice: true, stageSize: 5, difficulty: "mix" });
+    expect(old.settings).toEqual({ lockStages: true, theme: "auto", shortChoice: true, stageSize: 5, difficulty: "mix", examMinutes: 0 });
     expect(parseProgress('{"settings":{"theme":"weird","grade":5,"shortChoice":false,"stageSize":7,"difficulty":"hard"}}').settings).toEqual({
       lockStages: true,
       theme: "auto",
       shortChoice: false,
       stageSize: 5,
       difficulty: "hard",
+      examMinutes: 0,
       grade: 5,
     });
   });
@@ -153,5 +155,21 @@ describe("단원 평가·잠금·테마", () => {
     expect(resolveLevel(d, 4)).toBe("el");
     expect(resolveLevel(d, 8)).toBe("hs");
     expect(resolveLevel({ ...d, settings: { ...d.settings, theme: "hs" } }, 3)).toBe("hs");
+  });
+});
+
+describe("최근 기록과 제한 시간", () => {
+  it("최근 기록은 30개까지만 남기고, 잘못된 항목은 버린다", () => {
+    let d = parseProgress("");
+    for (let i = 0; i < 35; i += 1) d = applyHistory(d, { t: i, unitId: "g4-05", kind: "stage", total: 5 });
+    expect(d.history).toHaveLength(30);
+    expect(d.history[0].t).toBe(5);
+    const back = parseProgress(JSON.stringify({ history: [...d.history, null, { t: "x" }] }));
+    expect(back.history).toHaveLength(30);
+  });
+
+  it("단원 평가 제한 시간은 정해진 값만 받는다", () => {
+    expect(parseProgress(JSON.stringify({ settings: { examMinutes: 15 } })).settings.examMinutes).toBe(15);
+    expect(parseProgress(JSON.stringify({ settings: { examMinutes: 7 } })).settings.examMinutes).toBe(0);
   });
 });

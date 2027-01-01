@@ -29,6 +29,7 @@ import type { Grade, Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { useLevel } from "./level";
+import { InstallCard } from "./install-card";
 import { ProfileCard } from "./profile-menu";
 import { StudentShell } from "./student-shell";
 import { btnClass, Buddy, Card, Chip, MasteryRow, ProgressBar } from "./ui";
@@ -83,10 +84,12 @@ export function GrowthPage() {
             {profile}
             <ProfileCard />
             {style}
+            <InstallCard />
             {transfer}
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             {units}
+            <RecentCard progress={progress} />
             {badges}
           </div>
         </main>
@@ -94,9 +97,11 @@ export function GrowthPage() {
         <main className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 py-5">
           {profile}
           {units}
+          <RecentCard progress={progress} />
           {badges}
           <ProfileCard />
           {style}
+          <InstallCard />
           {transfer}
         </main>
       )}
@@ -168,6 +173,44 @@ export function UnitGrid({ title, grade: fixedGrade }: { title: string; grade?: 
         })}
       </div>
     </section>
+  );
+}
+
+// 최근 기록: 언제 무엇을 풀었고 어땠는지(최근 10개).
+function RecentCard({ progress }: { progress: ProgressData }) {
+  const items = [...progress.history].reverse().slice(0, 10);
+  const when = (t: number) => {
+    const d = new Date(t);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  return (
+    <Card>
+      <h2 className="mb-2 text-base font-extrabold">최근 기록</h2>
+      {items.length === 0 ? (
+        <p className="text-sm text-stu-sub">스테이지나 단원 평가를 끝내면 여기에 기록이 쌓여요.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-stu-line text-sm">
+          {items.map((item) => {
+            const unit = getUnit(item.unitId);
+            const what =
+              item.kind === "exam" ? "단원 평가" : item.kind === "review" ? "틀린 문제 다시 풀기" : `스테이지 ${item.stage}`;
+            const result =
+              item.kind === "exam"
+                ? `${item.score}점 (${item.correct}/${item.total})`
+                : `한 번에 ${item.first}/${item.total}`;
+            return (
+              <li key={item.t} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+                <span className="w-20 shrink-0 text-xs text-stu-sub">{when(item.t)}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  {unit ? `${unit.grade}학년 ${unit.number}단원` : item.unitId} · {what}
+                </span>
+                <Chip tone={item.kind === "exam" ? "pri" : "gray"}>{result}</Chip>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
   );
 }
 

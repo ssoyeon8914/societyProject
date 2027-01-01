@@ -16,6 +16,7 @@ import {
   loadProgress,
   MASTERED_PERCENT,
   recordExam,
+  recordHistory,
   useProgress,
 } from "@/lib/progress";
 import { earnedBadgeIds } from "@/lib/growth";
@@ -80,11 +81,43 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
   const speakingScope = wide ? -1 : current;
   useEffect(() => stopSpeaking, [speakingScope]);
 
+  // 제한 시간: 설정에서 정한 분. 이 화면을 보고 있는 동안만 시간이 간다(나갔다 오면 이어서 잰다).
+  const [limitMs] = useState(() => loadProgress().settings.examMinutes * 60_000);
+  const [elapsedMs, setElapsedMs] = useState(() => Math.max(0, Number(saved?.exam.elapsedMs) || 0));
+  const remainingMs = Math.max(0, limitMs - elapsedMs);
+  const savedElapsed = Math.floor(elapsedMs / 5000) * 5000;
+  const gradeRef = useRef<(force?: boolean) => void>(() => {});
+  const elapsedRef = useRef(elapsedMs);
+  useEffect(() => {
+    if (limitMs <= 0 || graded) return;
+    let last: number | null = null;
+    let fired = false;
+    const timer = setInterval(() => {
+      const t = Date.now();
+      // 화면이 잠들었다 깨어난 긴 틈은 세지 않는다.
+      if (last !== null) elapsedRef.current += Math.min(t - last, 2000);
+      last = t;
+      setElapsedMs(elapsedRef.current);
+      // 시간이 다 되면 안 푼 문제는 틀린 것으로 보고 채점한다.
+      if (!fired && elapsedRef.current >= limitMs) {
+        fired = true;
+        gradeRef.current(true);
+      }
+    }, 500);
+    return () => clearInterval(timer);
+  }, [limitMs, graded]);
+
   // 답을 하나라도 고르면 저장한다(채점하면 지운다).
   useEffect(() => {
     if (graded || Object.keys(answers).length === 0) return;
-    saveExamRun({ unitId: unit.id, qids: questions.map((question) => question.id), answers, savedAt: Date.now() });
-  }, [answers, graded, questions, unit.id]);
+    saveExamRun({
+      unitId: unit.id,
+      qids: questions.map((question) => question.id),
+      answers,
+      savedAt: Date.now(),
+      ...(limitMs > 0 ? { elapsedMs: savedElapsed } : {}),
+    });
+  }, [answers, graded, questions, unit.id, limitMs, savedElapsed]);
 
   const unanswered = questions
     .map((question, index) => ((answers[question.id] ?? "").trim() ? 0 : index + 1))
@@ -102,8 +135,8 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
     if (wide) cards.current[next]?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
-  function grade() {
-    if (unanswered.length > 0) return;
+  function grade(force = false) {
+    if (graded || (unanswered.length > 0 && !force)) return;
     const results = questions.map((question) => {
       const answer = answers[question.id] ?? "";
       return { question, answer, correct: gradeAnswer(question, answer) };
@@ -111,10 +144,20 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
     const score = results.reduce((sum, item) => sum + (item.correct ? item.question.points : 0), 0);
     const beforeIds = earnedBadgeIds(loadProgress());
     recordExam(unit.id, score, results);
+    recordHistory({
+      unitId: unit.id,
+      kind: "exam",
+      score,
+      correct: results.filter((item) => item.correct).length,
+      total: results.length,
+    });
     clearExamRun(unit.id);
     setGraded({ results, score, beforeIds });
     window.scrollTo({ top: 0 });
   }
+  useEffect(() => {
+    gradeRef.current = grade;
+  });
 
   // PC 키보드: 1~4 보기, O/X, ↑↓(←→) 이전·다음 문제. 글을 쓰는 칸에서는 동작하지 않는다.
   useEffect(() => {
@@ -155,7 +198,7 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
 
   const submit = (
     <div className="flex flex-col gap-1.5">
-      <button type="button" className={btnClass()} disabled={unanswered.length > 0} onClick={grade}>
+      <button type="button" className={btnClass()} disabled={unanswered.length > 0} onClick={() => grade()}>
         {unanswered.length > 0 ? "다 풀면 채점할 수 있어요" : "채점하기"}
       </button>
       {unanswered.length > 0 ? (
@@ -170,7 +213,16 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
         backHref={learnHref(unit.id)}
         title="단원 평가"
         subtitle={`${unit.title} · ${questions.length}문항`}
-        right={<Chip>{`${answeredCount} / ${questions.length}`}</Chip>}
+        right={
+          <div className="flex items-center gap-1.5">
+            {limitMs > 0 ? (
+              <Chip tone={remainingMs < 60_000 ? "rev" : "pri"} className="tabular-nums">
+                {`남은 시간 ${Math.floor(remainingMs / 60_000)}:${String(Math.floor((remainingMs % 60_000) / 1000)).padStart(2, "0")}`}
+              </Chip>
+            ) : null}
+            <Chip>{`${answeredCount} / ${questions.length}`}</Chip>
+          </div>
+        }
       >
         {side ? null : <div className="mx-auto w-full max-w-[760px] px-4 pb-3">{grid}</div>}
       </StuHeader>

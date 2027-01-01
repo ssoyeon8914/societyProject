@@ -13,6 +13,7 @@ import {
   masteryOf,
   pickStageQuestions,
   recordAttempt,
+  recordHistory,
   recordStageClear,
   starsFor,
   useProgress,
@@ -36,8 +37,8 @@ import {
   Card,
   Chip,
   MasteryRow,
-  ProgressBar,
   Stars,
+  StepBar,
   StuHeader,
 } from "./ui";
 
@@ -223,6 +224,13 @@ function StageRun({
     }
     const firstCount = states.filter((item) => item.result === "first").length;
     if (info) recordStageClear(unit.id, info.code, starsFor(firstCount, questions.length));
+    recordHistory({
+      unitId: unit.id,
+      kind: info ? "stage" : "review",
+      stage: info?.stage,
+      first: firstCount,
+      total: questions.length,
+    });
     clearRun();
     setFinished(true);
   }
@@ -283,7 +291,7 @@ function StageRun({
         right={<Chip>{`${Math.min(index + 1, questions.length)} / ${questions.length}`}</Chip>}
       >
         <div className="mx-auto w-full max-w-[1200px] px-4 pb-3 lg:px-7">
-          <ProgressBar value={(doneCount / questions.length) * 100} />
+          <StepBar results={states.map((state) => state.result)} current={index} />
         </div>
       </StuHeader>
 

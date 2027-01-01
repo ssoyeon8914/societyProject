@@ -8,6 +8,7 @@
     "start": "next start --port 43127 --hostname 0.0.0.0",
     "lint": "eslint",
     "deploy": "next build && wrangler pages deploy out --project-name=society-project",
+    "preview": "node scripts/serve-out.mjs out",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -27,11 +28,14 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.1.2",

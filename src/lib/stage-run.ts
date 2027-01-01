@@ -92,7 +92,14 @@ export function runProgress(run: SavedRun<{ result?: unknown }>) {
 
 export const EXAM_RUN_KEY = "sahoe-exam-run-v1";
 
-export type SavedExam = { unitId: string; qids: string[]; answers: Record<string, string>; savedAt: number };
+// elapsedMs: 제한 시간이 있을 때 지금까지 쓴 시간(화면을 보고 있던 시간만 센다)
+export type SavedExam = {
+  unitId: string;
+  qids: string[];
+  answers: Record<string, string>;
+  savedAt: number;
+  elapsedMs?: number;
+};
 
 function readExamRaw() {
   try {
