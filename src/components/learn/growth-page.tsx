@@ -11,7 +11,6 @@ import {
   importCode,
   levelInfo,
   mergeProgress,
-  newBadges,
   unitStars,
 } from "@/lib/growth";
 import {
@@ -374,9 +373,10 @@ function TransferCard() {
 }
 
 // 스테이지 완료·단원 평가 결과에서 새로 받은 배지를 알려 준다.
-export function NewBadgesCard({ before }: { before: ProgressData }) {
+// beforeIds: 시작할 때 이미 가진 배지(이어 풀기에도 그대로 전해진다)
+export function NewBadgesCard({ beforeIds }: { beforeIds: string[] }) {
   const progress = useProgress();
-  const earned = newBadges(before, progress);
+  const earned = badgesOf(progress).filter((badge) => badge.earned && !beforeIds.includes(badge.id));
   if (earned.length === 0) return null;
   return (
     <Card className="flex flex-col gap-2">

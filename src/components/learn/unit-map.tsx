@@ -16,6 +16,7 @@ import {
 } from "@/lib/progress";
 import { levelInfo } from "@/lib/growth";
 import { learnHref } from "@/lib/routes";
+import { runKey, runProgress, useActiveRun, type SavedRun } from "@/lib/stage-run";
 import type { Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
@@ -77,6 +78,12 @@ export function UnitMap({ unit }: { unit: Unit }) {
   const totalStars = nodes.reduce((sum, node) => sum + node.stars, 0);
   const reviewIds = progress.review.filter((id) => pool.some((question) => question.id === id));
   const horizontal = useMediaQuery("(min-width: 1280px)");
+  // 풀던 스테이지: 버튼을 "이어서 풀기"로 바꾼다.
+  const active = useActiveRun();
+  const resumeOf = (node: MapNode) =>
+    node.kind === "stage" && active?.key === runKey(unit.id, node.number)
+      ? runProgress(active as SavedRun<{ result?: unknown }>)
+      : null;
   const level = useLevel();
   const stageNodes = nodes.filter((node) => node.kind === "stage");
   const unitMastery = Math.round(
@@ -125,10 +132,16 @@ export function UnitMap({ unit }: { unit: Unit }) {
                   onPick={setPicked}
                 />
               </Card>
-              <NodeDetail unit={unit} node={selected} bestScore={exam?.best} />
+              <NodeDetail unit={unit} node={selected} bestScore={exam?.best} resume={resumeOf(selected)} />
             </>
           ) : (
-            <ProgressTable unit={unit} nodes={nodes} suggested={suggested.key} bestScore={exam?.best} />
+            <ProgressTable
+              unit={unit}
+              nodes={nodes}
+              suggested={suggested.key}
+              bestScore={exam?.best}
+              resumeOf={resumeOf}
+            />
           )}
         </section>
 
@@ -297,10 +310,12 @@ function NodeDetail({
   unit,
   node,
   bestScore,
+  resume,
 }: {
   unit: Unit;
   node: MapNode;
   bestScore?: number;
+  resume: { done: number; total: number } | null;
 }) {
   const lockReason =
     node.kind === "exam" ? "스테이지를 모두 마치면 열려요" : "앞 스테이지를 마치면 열려요";
@@ -313,9 +328,11 @@ function NodeDetail({
       ? bestScore === undefined
         ? "단원 평가 시작"
         : "단원 평가 다시 보기"
-      : node.cleared
-        ? "다시 도전"
-        : `스테이지 ${node.number} 시작`;
+      : resume
+        ? `이어서 풀기 (${resume.done}/${resume.total})`
+        : node.cleared
+          ? "다시 도전"
+          : `스테이지 ${node.number} 시작`;
 
   return (
     <Card className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -360,11 +377,13 @@ function ProgressTable({
   nodes,
   suggested,
   bestScore,
+  resumeOf,
 }: {
   unit: Unit;
   nodes: MapNode[];
   suggested: string;
   bestScore?: number;
+  resumeOf: (node: MapNode) => { done: number; total: number } | null;
 }) {
   return (
     <>
@@ -419,7 +438,13 @@ function ProgressTable({
                       "whitespace-nowrap sm:w-36",
                     )}
                   >
-                    {node.kind === "exam" ? "평가 보기" : node.cleared ? "다시 학습" : "학습하기"}
+                    {node.kind === "exam"
+                      ? "평가 보기"
+                      : resumeOf(node)
+                        ? `이어서 (${resumeOf(node)?.done}/${resumeOf(node)?.total})`
+                        : node.cleared
+                          ? "다시 학습"
+                          : "학습하기"}
                   </Link>
                 ) : (
                   <button type="button" disabled className={cn(btnClass("secondary"), "whitespace-nowrap sm:w-36")}>

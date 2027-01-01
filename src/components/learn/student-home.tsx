@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, LockKeyhole, Play } from "lucide-react";
-import { GRADES } from "@/data/curriculum";
+import { GRADES, getUnit } from "@/data/curriculum";
 import { standardName } from "@/data/standard-names";
 import { levelInfo, nextMission, type Mission } from "@/lib/growth";
 import { resolveLevel, setStudentGrade, useProgress } from "@/lib/progress";
 import { learnHref, TEACHER_HOME } from "@/lib/routes";
+import { runProgress, useActiveRun, type SavedRun } from "@/lib/stage-run";
 import type { Grade } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { UnitGrid } from "./growth-page";
@@ -21,6 +22,7 @@ export function StudentHome() {
   const theme = resolveLevel(progress, grade);
   const [picking, setPicking] = useState(false);
   const level = levelInfo(progress);
+  const active = useActiveRun();
 
   const teacherLink = (
     <Link
@@ -63,7 +65,11 @@ export function StudentHome() {
                 {theme === "el" ? `탐험가 Lv.${level.level}` : `학습 레벨 ${level.level}`}
               </Link>
             </div>
-            <MissionCard mission={nextMission(progress, grade)} theme={theme} />
+            {active ? (
+              <ResumeCard run={active} />
+            ) : (
+              <MissionCard mission={nextMission(progress, grade)} theme={theme} />
+            )}
             <UnitGrid title={`${grade}학년 단원`} grade={grade} />
           </>
         ) : null}
@@ -138,6 +144,34 @@ function MissionCard({ mission, theme }: { mission: Mission | null; theme: "el" 
         className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-(--stu-r) bg-white px-5 text-base font-black text-stu-pri hover:bg-stu-pri-50"
       >
         {theme === "el" ? "출발" : "시작"}
+        <Play className="size-4 fill-current" />
+      </Link>
+    </div>
+  );
+}
+
+// 풀던 스테이지가 있으면 "오늘의 탐험" 대신 이어 풀기를 먼저 보여 준다.
+function ResumeCard({ run }: { run: SavedRun }) {
+  const unit = getUnit(run.unitId);
+  if (!unit) return null;
+  const { done, total } = runProgress(run as SavedRun<{ result?: unknown }>);
+  const what = run.stage ? `${unit.number}단원 · 스테이지 ${run.stage}` : "틀린 문제 다시 풀기";
+  const name = run.stage ? standardName(unit.standards[run.stage - 1]?.code ?? "") : unit.title;
+  const href = run.stage
+    ? learnHref(unit.id, { stage: run.stage })
+    : learnHref(unit.id, { retry: run.retry });
+  return (
+    <div className="flex items-center gap-3 rounded-(--stu-r) bg-stu-pri p-5 text-white shadow-(--stu-lift)">
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-bold text-white/80">이어 풀기 · {done}/{total} 풀었어요</p>
+        <p className="mt-0.5 text-xl font-black">{what}</p>
+        <p className="truncate text-sm text-white/85">{name}</p>
+      </div>
+      <Link
+        href={href}
+        className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-(--stu-r) bg-white px-5 text-base font-black text-stu-pri hover:bg-stu-pri-50"
+      >
+        이어서
         <Play className="size-4 fill-current" />
       </Link>
     </div>

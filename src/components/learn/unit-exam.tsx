@@ -16,8 +16,8 @@ import {
   MASTERED_PERCENT,
   recordExam,
   useProgress,
-  type ProgressData,
 } from "@/lib/progress";
+import { earnedBadgeIds } from "@/lib/growth";
 import { learnHref } from "@/lib/routes";
 import type { Question, Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -44,7 +44,7 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
   const [graded, setGraded] = useState<{
     results: Graded[];
     score: number;
-    before: ProgressData;
+    beforeIds: string[];
   } | null>(null);
   // 휴대폰은 한 문제씩, 태블릿·PC는 종이 평가지처럼 이어서. 1024px부터 옆 패널.
   const wide = useMediaQuery("(min-width: 768px)");
@@ -73,9 +73,9 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
       return { question, answer, correct: gradeAnswer(question, answer) };
     });
     const score = results.reduce((sum, item) => sum + (item.correct ? item.question.points : 0), 0);
-    const before = loadProgress();
+    const beforeIds = earnedBadgeIds(loadProgress());
     recordExam(unit.id, score, results);
-    setGraded({ results, score, before });
+    setGraded({ results, score, beforeIds });
     window.scrollTo({ top: 0 });
   }
 
@@ -383,13 +383,13 @@ function ExamResult({
   unit,
   results,
   score,
-  before,
+  beforeIds,
   onRetry,
 }: {
   unit: Unit;
   results: Graded[];
   score: number;
-  before: ProgressData;
+  beforeIds: string[];
   onRetry: () => void;
 }) {
   const progress = useProgress();
@@ -432,7 +432,7 @@ function ExamResult({
         </Card>
 
         {/* 긴 발문이 칸을 넓히지 않도록 칸의 최소 폭을 0으로 둔다. */}
-        <NewBadgesCard before={before} />
+        <NewBadgesCard beforeIds={beforeIds} />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card className="min-w-0">
             <p className="mb-2 text-sm font-bold">성취기준별 결과</p>

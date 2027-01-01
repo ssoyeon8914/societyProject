@@ -16,7 +16,6 @@ import {
   starsFor,
   useProgress,
   type AttemptResult,
-  type ProgressData,
 } from "@/lib/progress";
 import { getChoiceHints } from "@/data/hints";
 import { NewBadgesCard } from "./growth-page";
@@ -24,6 +23,8 @@ import { useLevel } from "./level";
 import type { Question, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { learnHref } from "@/lib/routes";
+import { earnedBadgeIds } from "@/lib/growth";
+import { clearRun, loadRun, runKey, saveRun } from "@/lib/stage-run";
 import { standardName } from "@/data/standard-names";
 import {
   btnClass,
@@ -68,13 +69,17 @@ export function StagePlay({ unit, stage }: { unit: Unit; stage: number }) {
       title={`스테이지 ${stage}`}
       subtitle={`${standardName(standard.code)} · ${unit.title}`}
       info={{ stage, code: standard.code, text: standard.text }}
+      run={{ key: runKey(unit.id, stage), stage }}
       pick={() =>
         pickStageQuestions(
           getQuestionsByUnit(unit.id).filter((question) => question.standardCode === standard.code),
           loadProgress(),
         )
       }
-      onRetry={() => setRound((value) => value + 1)}
+      onRetry={() => {
+        clearRun();
+        setRound((value) => value + 1);
+      }}
     />
   );
 }
@@ -88,13 +93,17 @@ export function ReviewPlay({ unit, ids }: { unit: Unit; ids: string[] }) {
       unit={unit}
       title="틀린 문제 다시 풀기"
       subtitle={unit.title}
+      run={{ key: runKey(unit.id, undefined, ids), retry: ids }}
       pick={() => {
         const pool = getQuestionsByUnit(unit.id);
         return ids
           .map((id) => pool.find((question) => question.id === id))
           .filter((question): question is Question => Boolean(question));
       }}
-      onRetry={() => setRound((value) => value + 1)}
+      onRetry={() => {
+        clearRun();
+        setRound((value) => value + 1);
+      }}
     />
   );
 }
@@ -104,6 +113,7 @@ function StageRun({
   title,
   subtitle,
   info,
+  run,
   pick,
   onRetry,
 }: {
@@ -111,17 +121,30 @@ function StageRun({
   title: string;
   subtitle: string;
   info?: StageInfo;
+  run: { key: string; stage?: number; retry?: string[] };
   pick: () => Question[];
   onRetry: () => void;
 }) {
   // 이 화면은 브라우저에서만 그려지므로(useSearchParams) 저장된 기록을 바로 읽어도 된다.
-  const [questions] = useState(pick);
-  const [startData] = useState(loadProgress);
+  // 풀던 기록이 있고 문항이 모두 그대로 있으면 그 자리부터 이어 간다.
+  const [saved] = useState(() => {
+    const previous = loadRun<QuestionState>(run.key);
+    if (!previous) return null;
+    const pool = getQuestionsByUnit(unit.id);
+    const restored = previous.qids.map((id) => pool.find((question) => question.id === id));
+    const complete = restored.every(Boolean) && previous.states.length === restored.length;
+    return complete ? { run: previous, questions: restored as Question[] } : null;
+  });
+  const [questions] = useState(() => saved?.questions ?? pick());
+  const [beforeBadges] = useState(() => saved?.run.beforeBadges ?? earnedBadgeIds(loadProgress()));
   const [startMastery] = useState(() =>
-    info ? masteryOf(loadProgress(), info.code) : null,
+    saved ? saved.run.startMastery : info ? masteryOf(loadProgress(), info.code) : null,
   );
-  const [states, setStates] = useState<QuestionState[]>(() => questions.map(() => EMPTY_STATE));
-  const [index, setIndex] = useState(0);
+  const [states, setStates] = useState<QuestionState[]>(
+    () => saved?.run.states ?? questions.map(() => EMPTY_STATE),
+  );
+  const [index, setIndex] = useState(() => saved?.run.index ?? 0);
+  const [resumed, setResumed] = useState(Boolean(saved));
   const [finished, setFinished] = useState(false);
   const [draft, setDraft] = useState("");
   const threadEnd = useRef<HTMLDivElement>(null);
@@ -135,6 +158,23 @@ function StageRun({
   useEffect(() => {
     threadEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [index, current.answers.length, current.result]);
+
+  // 한 문제라도 답하면 풀던 상태를 저장한다(끝내면 지운다).
+  useEffect(() => {
+    if (finished || !states.some((state) => state.answers.length > 0)) return;
+    saveRun({
+      key: run.key,
+      unitId: unit.id,
+      stage: run.stage,
+      retry: run.retry,
+      qids: questions.map((question) => question.id),
+      states,
+      index,
+      startMastery,
+      beforeBadges,
+      savedAt: Date.now(),
+    });
+  }, [finished, states, index, run, unit.id, questions, startMastery, beforeBadges]);
 
   function submit(answer: string) {
     if (!question || current.result || !answer.trim()) return;
@@ -154,6 +194,7 @@ function StageRun({
     }
     setStates((all) => all.map((item, i) => (i === index ? next : item)));
     setDraft("");
+    setResumed(false);
     if (next.result) recordAttempt(question, next.result);
   }
 
@@ -165,6 +206,7 @@ function StageRun({
     }
     const firstCount = states.filter((item) => item.result === "first").length;
     if (info) recordStageClear(unit.id, info.code, starsFor(firstCount));
+    clearRun();
     setFinished(true);
   }
 
@@ -207,7 +249,7 @@ function StageRun({
       <StageClear
         unit={unit}
         info={info}
-        before={startData}
+        beforeBadges={beforeBadges}
         states={states}
         startMastery={startMastery}
         onRetry={onRetry}
@@ -264,6 +306,20 @@ function StageRun({
         <div className="flex min-w-0 flex-col">
           <div className="flex-1 px-4 py-5">
             <div className="mx-auto flex w-full max-w-[620px] flex-col gap-3">
+              {resumed ? (
+                <Card className="flex items-center justify-between gap-3 border-stu-pri bg-stu-pri-50 p-3">
+                  <p className="text-sm font-bold text-stu-pri">
+                    지난번에 풀던 곳부터 이어서 풀어요 ({doneCount}/{questions.length})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="shrink-0 rounded-lg border border-stu-line bg-stu-surf px-2.5 py-1 text-xs font-bold text-stu-sub hover:text-stu-ink"
+                  >
+                    처음부터
+                  </button>
+                </Card>
+              ) : null}
               <BotBubble>
                 <span className="text-xs text-stu-sub">
                   {index + 1}번째 문제 · {typeLabel(question.type)}
@@ -493,14 +549,14 @@ const CLEAR_MESSAGE = ["괜찮아요, 다시 해 볼까요?", "좋아요! 조금
 function StageClear({
   unit,
   info,
-  before,
+  beforeBadges,
   states,
   startMastery,
   onRetry,
 }: {
   unit: Unit;
   info?: StageInfo;
-  before: ProgressData;
+  beforeBadges: string[];
   states: QuestionState[];
   startMastery: number | null;
   onRetry: () => void;
@@ -566,7 +622,7 @@ function StageClear({
             ) : null}
           </>
         ) : null}
-        <NewBadgesCard before={before} />
+        <NewBadgesCard beforeIds={beforeBadges} />
         <div className="mt-auto grid gap-2 sm:grid-cols-2">
           <button type="button" className={btnClass("secondary")} onClick={onRetry}>
             {info ? "새 문제로 다시 도전" : "한 번 더 풀기"}

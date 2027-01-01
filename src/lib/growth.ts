@@ -91,6 +91,10 @@ export function badgesOf(data: ProgressData): Badge[] {
   return list.map((badge) => ({ ...badge, earned: earned[badge.id] ?? false }));
 }
 
+export function earnedBadgeIds(data: ProgressData) {
+  return badgesOf(data).filter((badge) => badge.earned).map((badge) => badge.id);
+}
+
 export function newBadges(before: ProgressData, after: ProgressData) {
   const had = new Set(badgesOf(before).filter((badge) => badge.earned).map((badge) => badge.id));
   return badgesOf(after).filter((badge) => badge.earned && !had.has(badge.id));
