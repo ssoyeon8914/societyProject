@@ -23,6 +23,8 @@ import type { Question, Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { NewBadgesCard } from "./growth-page";
+import { SpeakButton, stopSpeaking } from "./speak-button";
+import { questionSpeech } from "@/lib/speech";
 import { btnClass, Card, Chip, StuHeader } from "./ui";
 import { standardName } from "@/data/standard-names";
 
@@ -50,6 +52,9 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
   const wide = useMediaQuery("(min-width: 768px)");
   const side = useMediaQuery("(min-width: 1024px)");
   const cards = useRef<(HTMLDivElement | null)[]>([]);
+  // 휴대폰에서 다음 문제로 넘어가거나 화면을 나가면 읽기를 멈춘다.
+  const speakingScope = wide ? -1 : current;
+  useEffect(() => stopSpeaking, [speakingScope]);
 
   const unanswered = questions
     .map((question, index) => ((answers[question.id] ?? "").trim() ? 0 : index + 1))
@@ -303,7 +308,10 @@ function ExamQuestion({
         <span className="text-xs font-bold text-stu-pri">
           {index + 1}번 · {typeLabel(question.type)}
         </span>
-        <span className="text-xs text-stu-sub">{question.points}점</span>
+        <span className="flex items-center gap-2 text-xs text-stu-sub">
+          {question.points}점
+          <SpeakButton id={`e-${question.id}`} text={questionSpeech(question)} className="size-8" />
+        </span>
       </div>
       {question.stimulus ? (
         <pre className="my-2 rounded-xl border border-dashed border-stu-line bg-stu-bg p-3 font-sans text-[14px] leading-6 whitespace-pre-wrap">

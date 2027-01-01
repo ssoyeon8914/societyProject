@@ -20,6 +20,8 @@ import {
 import { getChoiceHints } from "@/data/hints";
 import { NewBadgesCard } from "./growth-page";
 import { useLevel } from "./level";
+import { SpeakButton, stopSpeaking } from "./speak-button";
+import { questionSpeech, speechText } from "@/lib/speech";
 import type { Question, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { learnHref } from "@/lib/routes";
@@ -158,6 +160,9 @@ function StageRun({
   useEffect(() => {
     threadEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [index, current.answers.length, current.result]);
+
+  // 다음 문제로 넘어가거나 화면을 나가면 읽기를 멈춘다.
+  useEffect(() => stopSpeaking, [index]);
 
   // 한 문제라도 답하면 풀던 상태를 저장한다(끝내면 지운다).
   useEffect(() => {
@@ -320,7 +325,7 @@ function StageRun({
                   </button>
                 </Card>
               ) : null}
-              <BotBubble>
+              <BotBubble speak={{ id: `q-${question.id}`, text: questionSpeech(question) }}>
                 <span className="text-xs text-stu-sub">
                   {index + 1}번째 문제 · {typeLabel(question.type)}
                 </span>
@@ -379,9 +384,11 @@ function ResultChip({ result, active }: { result: AttemptResult | null; active: 
 
 function BotBubble({
   tone,
+  speak,
   children,
 }: {
   tone?: "ok" | "rev";
+  speak?: { id: string; text: string };
   children: React.ReactNode;
 }) {
   // 중고등 테마에서는 캐릭터 없이 말풍선만 보여 준다.
@@ -399,6 +406,7 @@ function BotBubble({
       >
         {children}
       </div>
+      {speak ? <SpeakButton id={speak.id} text={speak.text} /> : null}
     </div>
   );
 }
@@ -425,7 +433,11 @@ function ThreadTurn({
       <p className="max-w-[86%] self-end rounded-2xl rounded-tr-md bg-stu-pri px-3.5 py-2.5 text-[15px] font-bold text-white">
         {answerText(question, answer)}
       </p>
-      {hint ? <BotBubble tone="rev">{hint}</BotBubble> : null}
+      {hint ? (
+        <BotBubble tone="rev" speak={{ id: `h-${question.id}`, text: speechText(hint) }}>
+          {hint}
+        </BotBubble>
+      ) : null}
     </>
   );
 }
@@ -437,8 +449,17 @@ function Feedback({ question, result }: { question: Question; result: AttemptRes
       question.type === "choice" && question.choices
         ? `${choiceLabel(Number(question.answer))} ${question.choices[Number(question.answer)]}`
         : question.answer;
+    const spoken =
+      question.type === "choice" && question.choices
+        ? `${Number(question.answer) + 1}번, ${question.choices[Number(question.answer)]}`
+        : question.type === "ox"
+          ? question.answer === "O" ? "오" : "엑스"
+          : question.answer;
     return (
-      <BotBubble tone="rev">
+      <BotBubble
+        tone="rev"
+        speak={{ id: `f-${question.id}`, text: speechText(`정답은 ${spoken}. ${question.explanation}`) }}
+      >
         <b>정답: {answer}</b>
         <span className="mt-1 block">{question.explanation}</span>
         <span className="mt-1 block text-xs text-stu-sub">
@@ -447,8 +468,16 @@ function Feedback({ question, result }: { question: Question; result: AttemptRes
       </BotBubble>
     );
   }
+  const praise =
+    level === "el"
+      ? result === "first"
+        ? "딩동댕!"
+        : "맞았어요!"
+      : result === "first"
+        ? "정답이에요."
+        : "힌트를 보고 맞혔어요.";
   return (
-    <BotBubble tone="ok">
+    <BotBubble tone="ok" speak={{ id: `f-${question.id}`, text: speechText(`${praise} ${question.explanation}`) }}>
       <b>
         {level === "el"
           ? result === "first"
