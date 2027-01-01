@@ -5,33 +5,35 @@ export function SiteHeader() {
   return (
     <header className="no-print border-b border-border/80 bg-card/80 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/" className="flex min-w-0 items-center gap-2.5">
           <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
             <BookOpenCheck className="size-5" />
           </span>
-          <span className="leading-tight">
-            <span className="block text-sm font-semibold tracking-tight">
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-sm font-semibold tracking-tight">
               초등 사회 단원평가 준비실
             </span>
-            <span className="block text-xs text-muted-foreground">
+            <span className="block truncate text-xs text-muted-foreground">
               2022 개정 교육과정 · 3~6학년
             </span>
           </span>
         </Link>
-        <nav className="flex items-center gap-1 text-sm">
+        <nav className="flex shrink-0 items-center gap-1 text-sm whitespace-nowrap">
           <Link
-            href="/me"
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+            href="/study"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#eef3ff] px-3 py-2 font-semibold text-[#2f6fed] hover:bg-[#dce6ff]"
           >
             <Sprout className="size-4" />
-            나의 성장
+            학생용
           </Link>
           <Link
             href="/saved"
             className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <FolderOpen className="size-4" />
-            저장한 평가지
+            {/* 휴대폰에서는 아이콘만 보여 머리말이 두 줄로 꺾이지 않게 한다. */}
+            <span className="hidden sm:inline">저장한 평가지</span>
+            <span className="sr-only sm:hidden">저장한 평가지</span>
           </Link>
         </nav>
       </div>

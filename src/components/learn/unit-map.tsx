@@ -84,7 +84,7 @@ export function UnitMap({ unit }: { unit: Unit }) {
   return (
     <>
       <StuHeader
-        backHref={`/unit/${unit.id}`}
+        backHref="/study"
         title={unit.title}
         subtitle={`${unit.grade}학년 ${unit.semester}학기 · ${unit.number}단원`}
         right={

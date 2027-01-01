@@ -28,13 +28,13 @@ import { learnHref } from "@/lib/routes";
 import type { Grade, Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
-import { LevelContext } from "./level";
+import { LevelContext, useLevel } from "./level";
 import { btnClass, Buddy, Card, Chip, MasteryRow, ProgressBar, StuHeader } from "./ui";
 
 const questionById = new Map(QUESTIONS.map((question) => [question.id, question]));
 
 // 가장 최근에 푼 문제의 학년을 먼저 보여 준다.
-function recentGrade(data: ProgressData): Grade {
+export function recentGrade(data: ProgressData): Grade {
   const last = data.attempts[data.attempts.length - 1];
   const grade = Number(last?.q.match(/^g(\d)/)?.[1]);
   return (GRADES as number[]).includes(grade) ? (grade as Grade) : 3;
@@ -42,8 +42,6 @@ function recentGrade(data: ProgressData): Grade {
 
 export function GrowthPage() {
   const progress = useProgress();
-  const [grade, setGrade] = useState<Grade | null>(null);
-  const shownGrade = grade ?? recentGrade(progress);
   const level = levelInfo(progress);
   const wide = useMediaQuery("(min-width: 1024px)");
   const theme = resolveLevel(progress);
@@ -63,10 +61,60 @@ export function GrowthPage() {
     </Card>
   );
 
-  const units = (
+  const units = <UnitGrid title="단원별 숙달도" />;
+
+  const review = <ReviewCard progress={progress} />;
+  const badges = <BadgesCard progress={progress} />;
+  const transfer = <TransferCard />;
+  const style = <ThemeCard setting={progress.settings.theme} />;
+
+  return (
+    <LevelContext value={theme}>
+    <div className="stu flex min-h-dvh flex-col" data-level={theme}>
+      <StuHeader
+        backHref="/study"
+        title="나의 성장"
+        subtitle="이 기기에 저장된 기록이에요"
+        right={<Chip>{`Lv.${level.level}`}</Chip>}
+      />
+      {wide ? (
+        <main className="mx-auto grid w-full max-w-[1200px] grid-cols-[320px_1fr] gap-5 px-10 py-6">
+          <div className="flex flex-col gap-4">
+            {profile}
+            {badges}
+            {style}
+            {transfer}
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            {units}
+            {review}
+          </div>
+        </main>
+      ) : (
+        <main className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 py-5">
+          {profile}
+          {units}
+          {review}
+          {badges}
+          {style}
+          {transfer}
+        </main>
+      )}
+    </div>
+    </LevelContext>
+  );
+}
+
+// 학년 탭 + 단원 카드(숙달도·별). 나의 성장과 학생 공부방이 함께 쓴다.
+export function UnitGrid({ title }: { title: string }) {
+  const progress = useProgress();
+  const theme = useLevel();
+  const [grade, setGrade] = useState<Grade | null>(null);
+  const shownGrade = grade ?? recentGrade(progress);
+  return (
     <section className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 className="text-lg font-extrabold">단원별 숙달도</h2>
+        <h2 className="text-lg font-extrabold">{title}</h2>
         <div className="flex gap-1" role="tablist" aria-label="학년">
           {GRADES.map((item) => (
             <button
@@ -119,47 +167,6 @@ export function GrowthPage() {
         })}
       </div>
     </section>
-  );
-
-  const review = <ReviewCard progress={progress} />;
-  const badges = <BadgesCard progress={progress} />;
-  const transfer = <TransferCard />;
-  const style = <ThemeCard setting={progress.settings.theme} />;
-
-  return (
-    <LevelContext value={theme}>
-    <div className="stu flex min-h-dvh flex-col" data-level={theme}>
-      <StuHeader
-        backHref="/"
-        title="나의 성장"
-        subtitle="이 기기에 저장된 기록이에요"
-        right={<Chip>{`Lv.${level.level}`}</Chip>}
-      />
-      {wide ? (
-        <main className="mx-auto grid w-full max-w-[1200px] grid-cols-[320px_1fr] gap-5 px-10 py-6">
-          <div className="flex flex-col gap-4">
-            {profile}
-            {badges}
-            {style}
-            {transfer}
-          </div>
-          <div className="flex min-w-0 flex-col gap-4">
-            {units}
-            {review}
-          </div>
-        </main>
-      ) : (
-        <main className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 py-5">
-          {profile}
-          {units}
-          {review}
-          {badges}
-          {style}
-          {transfer}
-        </main>
-      )}
-    </div>
-    </LevelContext>
   );
 }
 
