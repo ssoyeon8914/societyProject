@@ -28,8 +28,9 @@ import { learnHref } from "@/lib/routes";
 import type { Grade, Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
-import { LevelContext, useLevel } from "./level";
-import { btnClass, Buddy, Card, Chip, MasteryRow, ProgressBar, StuHeader } from "./ui";
+import { useLevel } from "./level";
+import { StudentShell } from "./student-shell";
+import { btnClass, Buddy, Card, Chip, MasteryRow, ProgressBar } from "./ui";
 
 const questionById = new Map(QUESTIONS.map((question) => [question.id, question]));
 
@@ -44,7 +45,7 @@ export function GrowthPage() {
   const progress = useProgress();
   const level = levelInfo(progress);
   const wide = useMediaQuery("(min-width: 1024px)");
-  const theme = resolveLevel(progress);
+  const theme = resolveLevel(progress, progress.settings.grade);
 
   const profile = (
     <Card className="flex items-center gap-4">
@@ -63,59 +64,50 @@ export function GrowthPage() {
 
   const units = <UnitGrid title="단원별 숙달도" />;
 
-  const review = <ReviewCard progress={progress} />;
   const badges = <BadgesCard progress={progress} />;
   const transfer = <TransferCard />;
   const style = <ThemeCard setting={progress.settings.theme} />;
 
   return (
-    <LevelContext value={theme}>
-    <div className="stu flex min-h-dvh flex-col" data-level={theme}>
-      <StuHeader
-        backHref="/study"
-        title="나의 성장"
-        subtitle="이 기기에 저장된 기록이에요"
-        right={<Chip>{`Lv.${level.level}`}</Chip>}
-      />
+    <StudentShell right={<Chip>{`Lv.${level.level}`}</Chip>}>
       {wide ? (
         <main className="mx-auto grid w-full max-w-[1200px] grid-cols-[320px_1fr] gap-5 px-10 py-6">
           <div className="flex flex-col gap-4">
             {profile}
-            {badges}
             {style}
             {transfer}
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             {units}
-            {review}
+            {badges}
           </div>
         </main>
       ) : (
         <main className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 py-5">
           {profile}
           {units}
-          {review}
           {badges}
           {style}
           {transfer}
         </main>
       )}
-    </div>
-    </LevelContext>
+    </StudentShell>
   );
 }
 
 // 학년 탭 + 단원 카드(숙달도·별). 나의 성장과 학생 공부방이 함께 쓴다.
-export function UnitGrid({ title }: { title: string }) {
+// grade를 주면 그 학년만 보여 주고 학년 탭은 숨긴다(학생 홈).
+export function UnitGrid({ title, grade: fixedGrade }: { title: string; grade?: Grade }) {
   const progress = useProgress();
   const theme = useLevel();
   const [grade, setGrade] = useState<Grade | null>(null);
-  const shownGrade = grade ?? recentGrade(progress);
+  const shownGrade =
+    fixedGrade ?? grade ?? (progress.settings.grade as Grade | undefined) ?? recentGrade(progress);
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 className="text-lg font-extrabold">{title}</h2>
-        <div className="flex gap-1" role="tablist" aria-label="학년">
+        <div className={cn("flex gap-1", fixedGrade && "hidden")} role="tablist" aria-label="학년">
           {GRADES.map((item) => (
             <button
               key={item}
@@ -211,7 +203,7 @@ function ThemeCard({ setting }: { setting: ThemeSetting }) {
   );
 }
 
-function ReviewCard({ progress }: { progress: ProgressData }) {
+export function ReviewCard({ progress }: { progress: ProgressData }) {
   const groups = new Map<string, { title: string; ids: string[]; stems: string[] }>();
   for (const id of progress.review) {
     const question = questionById.get(id);

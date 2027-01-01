@@ -13,6 +13,7 @@ import { choiceLabel, typeLabel } from "@/lib/builder";
 import { gradeAnswer } from "@/lib/grading";
 import { cn } from "@/lib/utils";
 import type { Question } from "@/lib/types";
+import { TEACHER_HOME, teacherUnitHref } from "@/lib/routes";
 
 export default function PracticePage() {
   const params = useParams<{ unitId: string }>();
@@ -35,7 +36,7 @@ export default function PracticePage() {
     return (
       <main className="mx-auto max-w-3xl px-4 py-16 text-sm text-muted-foreground">
         단원을 찾을 수 없습니다.{" "}
-        <Link href="/" className="text-primary underline">
+        <Link href={TEACHER_HOME} className="text-primary underline">
           홈으로
         </Link>
       </main>
@@ -45,11 +46,11 @@ export default function PracticePage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8">
       <nav className="mb-6 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-        <Link href="/" className="hover:text-foreground">
+        <Link href={TEACHER_HOME} className="hover:text-foreground">
           홈
         </Link>
         <ChevronRight className="size-3.5" />
-        <Link href={`/unit/${unit.id}`} className="hover:text-foreground">
+        <Link href={teacherUnitHref(unit.id)} className="hover:text-foreground">
           {unit.title}
         </Link>
         <ChevronRight className="size-3.5" />

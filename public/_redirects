@@ -1,0 +1,9 @@
+# 교사 화면을 /teacher 아래로 옮기면서 예전 주소를 새 주소로 보낸다(쿼리는 그대로 전달).
+/study                /                              301
+/saved                /teacher/saved                 301
+/paper                /teacher/paper                 301
+/paper/key            /teacher/paper/key             301
+/grade/:grade         /teacher/grade/:grade          301
+/unit/:id             /teacher/unit/:id              301
+/unit/:id/prepare     /teacher/unit/:id/prepare      301
+/unit/:id/practice    /teacher/unit/:id/practice     301

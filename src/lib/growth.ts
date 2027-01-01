@@ -1,6 +1,7 @@
 import { UNITS } from "@/data/curriculum";
 import { QUESTIONS } from "@/data/questions";
 import {
+  isCleared,
   MASTERED_PERCENT,
   masteryOf,
   parseProgress,
@@ -213,4 +214,29 @@ export function mergeProgress(here: ProgressData, other: ProgressData): Progress
     exams,
     review,
   };
+}
+
+// ---------- 오늘의 탐험: 지금 할 곳 하나를 고른다 ----------
+
+export type Mission = { unit: Unit; kind: "stage" | "exam"; stage?: number };
+
+const unitOfQuestion = new Map(QUESTIONS.map((question) => [question.id, question.unitId]));
+
+// 최근에 푼 단원부터: 아직 안 끝낸 첫 스테이지 → 단원 평가 → 다음 단원 순서.
+export function nextMission(data: ProgressData, grade: number): Mission | null {
+  const units = UNITS.filter((unit) => unit.grade === grade);
+  if (units.length === 0) return null;
+  let recent = -1;
+  for (let i = data.attempts.length - 1; i >= 0 && recent < 0; i -= 1) {
+    const unitId = unitOfQuestion.get(data.attempts[i].q);
+    recent = units.findIndex((unit) => unit.id === unitId);
+  }
+  const start = Math.max(0, recent);
+  const ordered = [...units.slice(start), ...units.slice(0, start)];
+  for (const unit of ordered) {
+    const index = unit.standards.findIndex((standard) => !isCleared(data, unit.id, standard.code));
+    if (index >= 0) return { unit, kind: "stage", stage: index + 1 };
+    if (!data.exams[unit.id]) return { unit, kind: "exam" };
+  }
+  return { unit: ordered[0], kind: "stage", stage: 1 };
 }

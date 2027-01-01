@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { BookOpenCheck, FolderOpen, Sprout } from "lucide-react";
+import { TeacherExitButton } from "@/components/teacher-gate";
+import { TEACHER_HOME } from "@/lib/routes";
 
+// 교사 화면 머리말. 학생 화면은 각자 자기 머리말을 쓴다.
 export function SiteHeader() {
   return (
     <header className="no-print border-b border-border/80 bg-card/80 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5">
+        <Link href={TEACHER_HOME} className="flex min-w-0 items-center gap-2.5">
           <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
             <BookOpenCheck className="size-5" />
           </span>
@@ -13,21 +16,20 @@ export function SiteHeader() {
             <span className="block truncate text-sm font-semibold tracking-tight">
               초등 사회 단원평가 준비실
             </span>
-            <span className="block truncate text-xs text-muted-foreground">
-              2022 개정 교육과정 · 3~6학년
-            </span>
+            <span className="block truncate text-xs text-muted-foreground">선생님 모드 · 3~6학년</span>
           </span>
         </Link>
         <nav className="flex shrink-0 items-center gap-1 text-sm whitespace-nowrap">
           <Link
-            href="/study"
+            href="/"
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#eef3ff] px-3 py-2 font-semibold text-[#2f6fed] hover:bg-[#dce6ff]"
           >
             <Sprout className="size-4" />
-            학생용
+            <span className="hidden sm:inline">학생 화면</span>
+            <span className="sr-only sm:hidden">학생 화면</span>
           </Link>
           <Link
-            href="/saved"
+            href="/teacher/saved"
             className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <FolderOpen className="size-4" />
@@ -35,6 +37,7 @@ export function SiteHeader() {
             <span className="hidden sm:inline">저장한 평가지</span>
             <span className="sr-only sm:hidden">저장한 평가지</span>
           </Link>
+          <TeacherExitButton />
         </nav>
       </div>
     </header>

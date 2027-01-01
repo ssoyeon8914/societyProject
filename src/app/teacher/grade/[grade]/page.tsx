@@ -20,6 +20,7 @@ import {
 import { domainTone, gradeTone } from "@/lib/builder";
 import { cn } from "@/lib/utils";
 import type { Grade } from "@/lib/types";
+import { TEACHER_HOME, teacherUnitHref } from "@/lib/routes";
 
 export function generateStaticParams() {
   return GRADES.map((grade) => ({ grade: String(grade) }));
@@ -40,7 +41,7 @@ export default async function GradePage({
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
       <nav className="mb-6 flex items-center gap-1 text-sm text-muted-foreground">
-        <Link href="/" className="hover:text-foreground">
+        <Link href={TEACHER_HOME} className="hover:text-foreground">
           홈
         </Link>
         <ChevronRight className="size-3.5" />
@@ -95,7 +96,7 @@ function SemesterBlock({
           {units.map((unit) => {
             const count = getQuestionsByUnit(unit.id).length;
             return (
-              <Link key={unit.id} href={`/unit/${unit.id}`} className="group">
+              <Link key={unit.id} href={teacherUnitHref(unit.id)} className="group">
                 <Card className="h-full transition-shadow group-hover:shadow-md">
                   <CardHeader>
                     <div className="flex flex-wrap items-center gap-2">

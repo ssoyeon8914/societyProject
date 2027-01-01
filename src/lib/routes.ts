@@ -1,10 +1,21 @@
+// 교사 화면은 /teacher 아래에 모으고 입장 코드로 연다. 학생 화면은 / , /unit/…/learn, /me, /review.
+export const TEACHER_HOME = "/teacher";
+
+export function teacherGradeHref(grade: number) {
+  return `/teacher/grade/${grade}`;
+}
+
+export function teacherUnitHref(unitId: string, page?: "prepare" | "practice") {
+  return page ? `/teacher/unit/${unitId}/${page}` : `/teacher/unit/${unitId}`;
+}
+
 export function paperHref(id: string, kind: "paper" | "key" = "paper") {
   const query = `?id=${encodeURIComponent(id)}`;
-  return kind === "key" ? `/paper/key${query}` : `/paper${query}`;
+  return kind === "key" ? `/teacher/paper/key${query}` : `/teacher/paper${query}`;
 }
 
 export function prepareHref(unitId: string, editId?: string) {
-  const base = `/unit/${unitId}/prepare`;
+  const base = `/teacher/unit/${unitId}/prepare`;
   return editId ? `${base}?edit=${encodeURIComponent(editId)}` : base;
 }
 
@@ -21,7 +32,7 @@ export function quickPaperHref(
       ? `unit=${encodeURIComponent(ids[0])}`
       : `units=${ids.map(encodeURIComponent).join(",")}`;
   const query = `?${unitQuery}&set=${encodeURIComponent(set)}`;
-  return kind === "key" ? `/paper/key${query}` : `/paper${query}`;
+  return kind === "key" ? `/teacher/paper/key${query}` : `/teacher/paper${query}`;
 }
 
 export function newQuickSet() {

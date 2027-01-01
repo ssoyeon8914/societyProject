@@ -23,7 +23,13 @@ import {
   usePaper,
   usePaperDefaults,
 } from "@/lib/papers";
-import { newQuickSet, paperHref, prepareHref, quickPaperHref } from "@/lib/routes";
+import {
+  newQuickSet,
+  paperHref,
+  prepareHref,
+  quickPaperHref,
+  teacherGradeHref,
+} from "@/lib/routes";
 import type { SavedPaper, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -102,7 +108,7 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-16 text-sm text-muted-foreground">
         이 기기에 저장된 평가지를 찾지 못했습니다.{" "}
-        <Link href="/saved" className="text-primary underline">
+        <Link href="/teacher/saved" className="text-primary underline">
           저장한 평가지
         </Link>
         에서 다시 열어 주세요.
@@ -125,7 +131,7 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         {quick && isMixed ? (
           <Link
-            href={`/grade/${unit.grade}`}
+            href={teacherGradeHref(unit.grade)}
             className="text-sm text-muted-foreground hover:text-foreground"
           >
             ← 단원 다시 고르기

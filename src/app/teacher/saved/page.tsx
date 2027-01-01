@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getUnit } from "@/data/curriculum";
 import { buttonVariants } from "@/components/ui/button";
 import { deletePaper, usePapers } from "@/lib/papers";
-import { paperHref, prepareHref } from "@/lib/routes";
+import { paperHref, prepareHref, TEACHER_HOME } from "@/lib/routes";
 
 export default function SavedPapersPage() {
   const papers = usePapers();
@@ -22,7 +22,7 @@ export default function SavedPapersPage() {
             아직 저장한 평가지가 없습니다. 학년과 단원을 고른 뒤 문항을 구성해
             보세요.
           </p>
-          <Link href="/" className={`${buttonVariants()} mt-4 inline-flex`}>
+          <Link href={TEACHER_HOME} className={`${buttonVariants()} mt-4 inline-flex`}>
             단원 고르러 가기
           </Link>
         </div>

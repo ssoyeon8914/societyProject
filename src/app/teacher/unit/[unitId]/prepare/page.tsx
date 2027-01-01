@@ -5,6 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { getUnit } from "@/data/curriculum";
 import { getQuestionsByUnit } from "@/data/questions";
 import { PaperBuilder } from "@/components/paper-builder";
+import { TEACHER_HOME, teacherGradeHref, teacherUnitHref } from "@/lib/routes";
 
 export default async function PreparePage({
   params,
@@ -19,15 +20,15 @@ export default async function PreparePage({
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
       <nav className="mb-6 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-        <Link href="/" className="hover:text-foreground">
+        <Link href={TEACHER_HOME} className="hover:text-foreground">
           홈
         </Link>
         <ChevronRight className="size-3.5" />
-        <Link href={`/grade/${unit.grade}`} className="hover:text-foreground">
+        <Link href={teacherGradeHref(unit.grade)} className="hover:text-foreground">
           {unit.grade}학년
         </Link>
         <ChevronRight className="size-3.5" />
-        <Link href={`/unit/${unit.id}`} className="hover:text-foreground">
+        <Link href={teacherUnitHref(unit.id)} className="hover:text-foreground">
           {unit.title}
         </Link>
         <ChevronRight className="size-3.5" />

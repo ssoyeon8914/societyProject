@@ -27,7 +27,8 @@ export type ProgressData = {
   exams: Record<string, ExamRecord>;
   // `${unitId}|${standardCode}` → 스테이지를 끝까지 푼 횟수(별 개수와 무관)
   clears: Record<string, number>;
-  settings: { lockStages: boolean; theme: ThemeSetting };
+  // grade: 학생이 고른 학년(처음에는 없음)
+  settings: { lockStages: boolean; theme: ThemeSetting; grade?: number };
 };
 
 // 화면 스타일: auto는 학년에 맞게(초등은 el, 중고등은 hs), el은 밝게, hs는 차분하게.
@@ -72,6 +73,7 @@ export function parseProgress(raw: string): ProgressData {
       settings: {
         lockStages: parsed.settings?.lockStages !== false,
         theme: (["el", "hs"] as const).find((value) => value === parsed.settings?.theme) ?? "auto",
+        ...(typeof parsed.settings?.grade === "number" ? { grade: parsed.settings.grade } : {}),
       },
     };
   } catch {
@@ -176,6 +178,11 @@ export function applyStageClear(
 
 export function recordStageClear(unitId: string, standardCode: string, stars: number) {
   write(applyStageClear(parseProgress(readRaw()), unitId, standardCode, stars));
+}
+
+export function setStudentGrade(grade: number) {
+  const data = parseProgress(readRaw());
+  write({ ...data, settings: { ...data.settings, grade } });
 }
 
 export function setTheme(theme: ThemeSetting) {

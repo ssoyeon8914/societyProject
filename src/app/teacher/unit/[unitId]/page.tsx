@@ -15,6 +15,7 @@ import { domainTone, quickPaperCount, typeLabel } from "@/lib/builder";
 import { quickPaperHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { QuestionPreview } from "@/components/question-preview";
+import { TEACHER_HOME, teacherGradeHref, teacherUnitHref } from "@/lib/routes";
 
 export default async function UnitPage({
   params,
@@ -29,11 +30,11 @@ export default async function UnitPage({
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
       <nav className="mb-6 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-        <Link href="/" className="hover:text-foreground">
+        <Link href={TEACHER_HOME} className="hover:text-foreground">
           홈
         </Link>
         <ChevronRight className="size-3.5" />
-        <Link href={`/grade/${unit.grade}`} className="hover:text-foreground">
+        <Link href={teacherGradeHref(unit.grade)} className="hover:text-foreground">
           {unit.grade}학년
         </Link>
         <ChevronRight className="size-3.5" />
@@ -72,7 +73,7 @@ export default async function UnitPage({
             바로 평가지({quickPaperCount(questions.length)}문항)
           </Link>
           <Link
-            href={`/unit/${unit.id}/prepare`}
+            href={teacherUnitHref(unit.id, "prepare")}
             className={buttonVariants({ variant: "outline", size: "lg" })}
           >
             <ClipboardList data-icon="inline-start" />
@@ -86,7 +87,7 @@ export default async function UnitPage({
             스테이지로 공부하기
           </Link>
           <Link
-            href={`/unit/${unit.id}/practice`}
+            href={teacherUnitHref(unit.id, "practice")}
             className={buttonVariants({ variant: "outline", size: "lg" })}
           >
             <PenLine data-icon="inline-start" />
