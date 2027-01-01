@@ -23,14 +23,14 @@ import {
   usePaperDefaults,
 } from "@/lib/papers";
 import { newQuickSet, paperHref, prepareHref, quickPaperHref } from "@/lib/routes";
-import type { SavedPaper } from "@/lib/types";
+import type { SavedPaper, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export function PaperView({ showAnswers }: { showAnswers: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paperId = searchParams.get("id") ?? "";
-  const quickUnitId = searchParams.get("unit") ?? "";
+  const quickUnitParam = searchParams.get("units") ?? searchParams.get("unit") ?? "";
   const quickSet = searchParams.get("set") || "1";
   const hydrated = useSyncExternalStore(
     () => () => {},
@@ -39,21 +39,40 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
   );
   const saved = usePaper(paperId);
   const defaults = usePaperDefaults();
-  const quickUnit = quickUnitId ? getUnit(quickUnitId) : undefined;
   // 바로 평가지는 저장하지 않고 주소(단원+묶음 번호)만으로 매번 같은 문항을 만든다.
+  const quickUnits = useMemo(
+    () =>
+      [...new Set(quickUnitParam.split(",").filter(Boolean))]
+        .map((id) => getUnit(id))
+        .filter((unit): unit is Unit => Boolean(unit)),
+    [quickUnitParam],
+  );
+  const quickIds = quickUnits.map((unit) => unit.id);
+  const isMixed = quickUnits.length > 1;
   const quick = useMemo<SavedPaper | null>(() => {
-    if (!quickUnit) return null;
+    if (quickUnits.length === 0) return null;
+    const [first] = quickUnits;
+    const meta = isMixed
+      ? {
+          ...defaultMeta("", defaults),
+          title: `${quickUnits.map((unit) => unit.number).join("·")}단원 통합 평가`,
+          minutes: 40,
+        }
+      : defaultMeta(first.title, defaults);
     return {
-      id: `quick:${quickUnit.id}:${quickSet}`,
-      unitId: quickUnit.id,
+      id: `quick:${quickUnits.map((unit) => unit.id).join(",")}:${quickSet}`,
+      unitId: first.id,
       createdAt: "",
       updatedAt: "",
-      questionIds: quickPaperQuestionIds(quickUnit.id, quickSet),
+      questionIds: quickPaperQuestionIds(
+        quickUnits.map((unit) => unit.id),
+        quickSet,
+      ),
       shuffleChoices: false,
       includeNameField: true,
-      meta: defaultMeta(quickUnit.title, defaults),
+      meta,
     };
-  }, [quickUnit, quickSet, defaults]);
+  }, [quickUnits, isMixed, quickSet, defaults]);
   const paper = quick ?? saved;
   const unit = paper ? getUnit(paper.unitId) : undefined;
   const questions = useMemo(() => {
@@ -100,7 +119,14 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
-        {quick ? (
+        {quick && isMixed ? (
+          <Link
+            href={`/grade/${unit.grade}`}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            ← 단원 다시 고르기
+          </Link>
+        ) : quick ? (
           <button
             type="button"
             onClick={saveQuickAndEdit}
@@ -123,7 +149,7 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
               className={buttonVariants({ variant: "outline" })}
               onClick={() =>
                 router.replace(
-                  quickPaperHref(unit.id, newQuickSet(), showAnswers ? "key" : "paper"),
+                  quickPaperHref(quickIds, newQuickSet(), showAnswers ? "key" : "paper"),
                 )
               }
             >
@@ -134,7 +160,7 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
           <Link
             href={
               quick
-                ? quickPaperHref(unit.id, quickSet, otherKind)
+                ? quickPaperHref(quickIds, quickSet, otherKind)
                 : paperHref(paper.id, otherKind)
             }
             className={buttonVariants({ variant: "outline" })}
@@ -180,7 +206,7 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
         </div>
       ) : null}
       <ExamPaper
-        unit={unit}
+        units={quick ? quickUnits : [unit]}
         questions={questions}
         schoolName={paper.meta.schoolName}
         gradeClass={paper.meta.gradeClass}

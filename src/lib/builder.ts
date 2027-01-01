@@ -20,13 +20,28 @@ export function quickPaperCount(poolSize: number) {
   return Math.max(1, Math.min(10, poolSize - 2));
 }
 
-export function quickPaperQuestionIds(unitId: string, set: string) {
-  const size = getQuestionsByUnit(unitId).length;
-  return generateBalancedPaper(
-    unitId,
-    quickPaperCount(size),
-    seededRandom(`${unitId}:${set}`),
-  ).map((question) => question.id);
+// 여러 단원 통합 평가지 문항 수: 단원마다 고르게 나눈다.
+export const MIXED_PAPER_COUNT = 20;
+
+export function quickPaperQuestionIds(unitIds: string[], set: string) {
+  if (unitIds.length === 1) {
+    const [unitId] = unitIds;
+    return generateBalancedPaper(
+      unitId,
+      quickPaperCount(getQuestionsByUnit(unitId).length),
+      seededRandom(`${unitId}:${set}`),
+    ).map((question) => question.id);
+  }
+  const base = Math.floor(MIXED_PAPER_COUNT / unitIds.length);
+  const extra = MIXED_PAPER_COUNT % unitIds.length;
+  const picked = unitIds.flatMap((unitId, index) =>
+    generateBalancedPaper(
+      unitId,
+      base + (index < extra ? 1 : 0),
+      seededRandom(`${unitId}:${set}`),
+    ),
+  );
+  return sortQuestionsForPaper(picked).map((question) => question.id);
 }
 
 export function clampMinutes(text: string, fallback: number) {

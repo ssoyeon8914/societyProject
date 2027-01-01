@@ -2,7 +2,7 @@ import type { Question, Unit } from "@/lib/types";
 import { choiceLabel } from "@/lib/builder";
 
 export function ExamPaper({
-  unit,
+  units,
   questions,
   schoolName,
   gradeClass,
@@ -11,7 +11,7 @@ export function ExamPaper({
   includeNameField,
   showAnswers,
 }: {
-  unit: Unit;
+  units: Unit[];
   questions: Question[];
   schoolName: string;
   gradeClass: string;
@@ -21,12 +21,19 @@ export function ExamPaper({
   showAnswers?: boolean;
 }) {
   const total = questions.reduce((sum, question) => sum + question.points, 0);
+  const [first] = units;
+  const sameSemester = units.every((unit) => unit.semester === first.semester);
+  const unitLine =
+    units.length === 1
+      ? `${first.number}단원 ${first.title}`
+      : units.map((unit) => `${unit.number}. ${unit.title}`).join(" · ");
 
   return (
     <article className="print-paper rounded-2xl border border-border bg-white p-5 text-zinc-900 shadow-sm sm:p-8">
       <header className="mb-6 border-b border-zinc-300 pb-4 text-center">
         <p className="text-xs tracking-[0.2em] text-zinc-500">
-          {schoolName || "학교명"} · {unit.grade}학년 {unit.semester}학기 사회
+          {schoolName || "학교명"} · {first.grade}학년{" "}
+          {sameSemester ? `${first.semester}학기 ` : ""}사회
         </p>
         <h1
           className="mt-2 text-2xl font-semibold tracking-tight"
@@ -35,7 +42,7 @@ export function ExamPaper({
           {title}
         </h1>
         <p className="mt-1 text-sm text-zinc-600">
-          {unit.number}단원 {unit.title}
+          {unitLine}
           {showAnswers ? " · 정답과 해설" : ""}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">

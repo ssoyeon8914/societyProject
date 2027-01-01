@@ -9,12 +9,18 @@ export function prepareHref(unitId: string, editId?: string) {
 }
 
 // 바로 평가지: 저장하지 않고 단원과 묶음 번호만으로 같은 평가지를 다시 만든다.
+// 단원이 여러 개면 units=a,b,c 로 통합 평가지를 만든다.
 export function quickPaperHref(
-  unitId: string,
+  unitIds: string | string[],
   set: string,
   kind: "paper" | "key" = "paper",
 ) {
-  const query = `?unit=${encodeURIComponent(unitId)}&set=${encodeURIComponent(set)}`;
+  const ids = typeof unitIds === "string" ? [unitIds] : unitIds;
+  const unitQuery =
+    ids.length === 1
+      ? `unit=${encodeURIComponent(ids[0])}`
+      : `units=${ids.map(encodeURIComponent).join(",")}`;
+  const query = `?${unitQuery}&set=${encodeURIComponent(set)}`;
   return kind === "key" ? `/paper/key${query}` : `/paper${query}`;
 }
 

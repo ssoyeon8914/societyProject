@@ -8,6 +8,7 @@ import {
   isGrade,
 } from "@/data/curriculum";
 import { getQuestionsByUnit } from "@/data/questions";
+import { MixedPaperPicker } from "@/components/mixed-paper-picker";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -64,6 +65,7 @@ export default async function GradePage({
         </div>
       </div>
 
+      <MixedPaperPicker units={units} />
       <SemesterBlock grade={grade} semester={1} units={first} />
       <SemesterBlock grade={grade} semester={2} units={second} />
     </main>
