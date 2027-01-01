@@ -28,7 +28,7 @@ export function newQuickSet() {
   return Math.random().toString(36).slice(2, 7);
 }
 
-// 학생 학습 화면: 스테이지 목록, 스테이지(stage), 단원 평가(exam), 틀린 문제 다시 풀기(retry)
+// 학생 학습 화면: 단원 지도, 스테이지(stage), 단원 평가(exam), 틀린 문제 다시 풀기(retry)
 export function learnHref(
   unitId: string,
   options: { stage?: number; exam?: boolean; retry?: string[] } = {},

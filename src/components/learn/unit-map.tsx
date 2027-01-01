@@ -1,0 +1,324 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { ClipboardCheck, Lock, Play, RotateCcw } from "lucide-react";
+import { getQuestionsByUnit } from "@/data/questions";
+import {
+  isCleared,
+  isExamOpen,
+  isStageOpen,
+  masteryOf,
+  setLockStages,
+  stageKey,
+  useProgress,
+} from "@/lib/progress";
+import { learnHref } from "@/lib/routes";
+import type { Unit } from "@/lib/types";
+import { useMediaQuery } from "@/lib/use-media-query";
+import { cn } from "@/lib/utils";
+import { btnClass, Card, Chip, MasteryRow, Stars, StuHeader } from "./ui";
+
+type MapNode = {
+  key: string;
+  kind: "stage" | "exam";
+  number: number;
+  title: string;
+  detail: string;
+  open: boolean;
+  cleared: boolean;
+  stars: number;
+  mastery: number | null;
+  count: number;
+};
+
+// 단원 지도: 스테이지(성취기준)를 길 위에 놓고, 마지막에 단원 평가를 둔다.
+export function UnitMap({ unit }: { unit: Unit }) {
+  const progress = useProgress();
+  const pool = getQuestionsByUnit(unit.id);
+  const exam = progress.exams[unit.id];
+  const locked = progress.settings.lockStages;
+
+  const nodes: MapNode[] = [
+    ...unit.standards.map((standard, index) => ({
+      key: standard.code,
+      kind: "stage" as const,
+      number: index + 1,
+      title: `스테이지 ${index + 1}`,
+      detail: standard.text,
+      open: isStageOpen(progress, unit, index),
+      cleared: isCleared(progress, unit.id, standard.code),
+      stars: progress.best[stageKey(unit.id, standard.code)] ?? 0,
+      mastery: masteryOf(progress, standard.code),
+      count: pool.filter((question) => question.standardCode === standard.code).length,
+    })),
+    {
+      key: "exam",
+      kind: "exam",
+      number: unit.standards.length + 1,
+      title: "단원 평가",
+      detail: "단원 전체에서 문제를 골라 실제 평가처럼 풀어요. 힌트 없이 한 번에 풀고 채점해요.",
+      open: isExamOpen(progress, unit),
+      cleared: Boolean(exam),
+      stars: 0,
+      mastery: null,
+      count: pool.length,
+    },
+  ];
+
+  // 처음에는 "지금 할 곳"(열려 있고 아직 안 끝낸 첫 칸)을 고른다.
+  const suggested = nodes.find((node) => node.open && !node.cleared) ?? nodes[nodes.length - 1];
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = nodes.find((node) => node.key === picked) ?? suggested;
+  const totalStars = nodes.reduce((sum, node) => sum + node.stars, 0);
+  const reviewIds = progress.review.filter((id) => pool.some((question) => question.id === id));
+  const horizontal = useMediaQuery("(min-width: 1280px)");
+
+  return (
+    <>
+      <StuHeader
+        backHref={`/unit/${unit.id}`}
+        title={unit.title}
+        subtitle={`${unit.grade}학년 ${unit.semester}학기 · ${unit.number}단원`}
+        right={<Chip>{`★ ${totalStars} / ${unit.standards.length * 3}`}</Chip>}
+      />
+      <main className="mx-auto grid w-full max-w-[1200px] gap-4 px-4 py-5 lg:grid-cols-[1fr_320px] lg:gap-5 lg:px-10 lg:py-6">
+        <section className="flex min-w-0 flex-col gap-3">
+          <div>
+            <p className="text-xs text-stu-sub">단원 지도</p>
+            <h1 className="text-xl font-extrabold lg:text-2xl">
+              스테이지를 차례로 풀고 단원 평가에 도전해요
+            </h1>
+          </div>
+          <Card className="overflow-x-auto p-2">
+            <MapPath
+              nodes={nodes}
+              selected={selected.key}
+              suggested={suggested.key}
+              horizontal={horizontal}
+              onPick={setPicked}
+            />
+          </Card>
+          <NodeDetail unit={unit} node={selected} bestScore={exam?.best} />
+        </section>
+
+        <aside className="flex flex-col gap-3">
+          <Card>
+            <p className="mb-2 text-sm font-bold">이 단원 숙달도</p>
+            <div className="flex flex-col gap-2">
+              {nodes
+                .filter((node) => node.kind === "stage")
+                .map((node) => (
+                  <MasteryRow key={node.key} label={node.title} value={node.mastery} />
+                ))}
+            </div>
+            <p className="mt-3 text-xs leading-5 text-stu-sub">
+              최근 10번 풀이의 정답률이에요. 70% 이상이면 초록색이 돼요.
+            </p>
+          </Card>
+          <Card>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-bold">다시 볼 문제</p>
+              <Chip tone={reviewIds.length > 0 ? "rev" : "gray"}>{`${reviewIds.length}개`}</Chip>
+            </div>
+            <p className="mt-1 text-xs leading-5 text-stu-sub">
+              틀린 문제가 모여요. 한 번에 맞히면 빠지고, 스테이지에서도 먼저 나와요.
+            </p>
+            {reviewIds.length > 0 ? (
+              <Link
+                href={learnHref(unit.id, { retry: reviewIds.slice(0, 10) })}
+                className={cn(btnClass("secondary"), "mt-3")}
+              >
+                <RotateCcw className="size-4" />
+                {`다시 볼 문제 ${Math.min(reviewIds.length, 10)}개 풀기`}
+              </Link>
+            ) : null}
+          </Card>
+          <Card className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-bold">스테이지 차례대로 열기</p>
+              <p className="text-xs leading-5 text-stu-sub">
+                끄면 모든 스테이지와 단원 평가를 바로 풀 수 있어요. (선생님 설정)
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={locked}
+              aria-label="스테이지 차례대로 열기"
+              onClick={() => setLockStages(!locked)}
+              className={cn(
+                "relative h-6 w-10 shrink-0 rounded-full transition-colors",
+                locked ? "bg-stu-pri" : "bg-[#cbd2de]",
+              )}
+            >
+              <span
+                className={cn(
+                  "absolute top-0.5 size-5 rounded-full bg-white transition-[left]",
+                  locked ? "left-[18px]" : "left-0.5",
+                )}
+              />
+            </button>
+          </Card>
+          <p className="px-1 text-xs leading-5 text-stu-sub">
+            기록은 이 기기의 브라우저에만 저장돼요. 다른 기기에서는 이어지지 않아요.
+          </p>
+        </aside>
+      </main>
+    </>
+  );
+}
+
+// 세로 길(휴대폰·태블릿)과 가로 길(넓은 PC). 칸 가운데를 점선 곡선으로 잇는다.
+function MapPath({
+  nodes,
+  selected,
+  suggested,
+  horizontal,
+  onPick,
+}: {
+  nodes: MapNode[];
+  selected: string;
+  suggested: string;
+  horizontal: boolean;
+  onPick: (key: string) => void;
+}) {
+  const width = horizontal ? 720 : 320;
+  const height = horizontal ? 250 : nodes.length * 130;
+  const points = nodes.map((_, index) =>
+    horizontal
+      ? {
+          x: 90 + (index * 540) / Math.max(1, nodes.length - 1),
+          y: index % 2 === 0 ? 70 : 150,
+        }
+      : { x: index % 2 === 0 ? 90 : 230, y: 50 + index * 130 },
+  );
+  const path = points
+    .map((point, index) => {
+      if (index === 0) return `M ${point.x} ${point.y}`;
+      const prev = points[index - 1];
+      return horizontal
+        ? `C ${(prev.x + point.x) / 2} ${prev.y}, ${(prev.x + point.x) / 2} ${point.y}, ${point.x} ${point.y}`
+        : `C ${prev.x} ${prev.y + 65}, ${point.x} ${point.y - 65}, ${point.x} ${point.y}`;
+    })
+    .join(" ");
+
+  return (
+    <div className="relative mx-auto" style={{ width, height }}>
+      <svg width={width} height={height} className="absolute inset-0" aria-hidden>
+        <path
+          d={path}
+          fill="none"
+          stroke="var(--stu-pri-100)"
+          strokeWidth={9}
+          strokeLinecap="round"
+          strokeDasharray="2 18"
+        />
+      </svg>
+      {nodes.map((node, index) => {
+        const point = points[index];
+        const isSelected = node.key === selected;
+        return (
+          <button
+            key={node.key}
+            type="button"
+            onClick={() => onPick(node.key)}
+            aria-pressed={isSelected}
+            aria-label={`${node.title}${node.open ? "" : " (잠김)"}`}
+            className="absolute flex w-[150px] -translate-x-1/2 -translate-y-[30px] flex-col items-center"
+            style={{ left: point.x, top: point.y }}
+          >
+            <span
+              className={cn(
+                "grid size-[60px] place-items-center rounded-full text-[22px] font-black text-white shadow-[0_4px_0_rgba(0,0,0,0.12)]",
+                !node.open && "bg-[#cbd2de]",
+                node.open && node.cleared && "bg-stu-ok",
+                node.open && !node.cleared && "bg-stu-pri",
+                isSelected && "ring-[6px] ring-stu-pri-100",
+                node.key === suggested && !isSelected && "animate-pulse",
+              )}
+            >
+              {!node.open ? (
+                <Lock className="size-6" />
+              ) : node.kind === "exam" ? (
+                <ClipboardCheck className="size-7" />
+              ) : (
+                node.number
+              )}
+            </span>
+            <span
+              className={cn(
+                "mt-1.5 rounded-[10px] border bg-stu-surf px-2 py-0.5 text-[13px] font-bold",
+                isSelected ? "border-stu-pri text-stu-pri" : "border-stu-line",
+              )}
+            >
+              {node.title}
+            </span>
+            {node.kind === "stage" ? <Stars count={node.stars} className="text-[13px]" /> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function NodeDetail({
+  unit,
+  node,
+  bestScore,
+}: {
+  unit: Unit;
+  node: MapNode;
+  bestScore?: number;
+}) {
+  const lockReason =
+    node.kind === "exam" ? "스테이지를 모두 마치면 열려요" : "앞 스테이지를 마치면 열려요";
+  const href =
+    node.kind === "exam"
+      ? learnHref(unit.id, { exam: true })
+      : learnHref(unit.id, { stage: node.number });
+  const label =
+    node.kind === "exam"
+      ? bestScore === undefined
+        ? "단원 평가 시작"
+        : "단원 평가 다시 보기"
+      : node.cleared
+        ? "다시 도전"
+        : `스테이지 ${node.number} 시작`;
+
+  return (
+    <Card className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-stu-pri">
+            {node.kind === "exam" ? "단원 평가" : `${node.title} · ${node.key}`}
+          </span>
+          {node.kind === "stage" ? <Stars count={node.stars} className="text-sm" /> : null}
+          {node.kind === "exam" && bestScore !== undefined ? (
+            <Chip tone="ok">{`최고 ${bestScore}점`}</Chip>
+          ) : null}
+          {!node.open ? <Chip tone="gray">잠김</Chip> : null}
+        </div>
+        <p className="mt-1 text-[15px] leading-snug font-semibold">{node.detail}</p>
+        <p className="mt-1 text-xs text-stu-sub">
+          {node.open
+            ? node.kind === "exam"
+              ? "바로 평가지와 같은 방식으로 10문항을 골라요"
+              : `문제 ${node.count}개 중 5문제 · 풀 때마다 다른 문제가 나와요`
+            : lockReason}
+        </p>
+      </div>
+      {node.open ? (
+        <Link href={href} className={cn(btnClass(), "whitespace-nowrap sm:w-auto sm:min-w-52")}>
+          {node.kind === "exam" ? <ClipboardCheck className="size-4" /> : <Play className="size-4" />}
+          {label}
+        </Link>
+      ) : (
+        <button type="button" disabled className={cn(btnClass(), "whitespace-nowrap sm:w-auto sm:min-w-52")}>
+          <Lock className="size-4" />
+          {lockReason}
+        </button>
+      )}
+    </Card>
+  );
+}

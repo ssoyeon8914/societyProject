@@ -491,7 +491,7 @@ function ExamResult({
 
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           <Link href={learnHref(unit.id)} className={btnClass("secondary")}>
-            스테이지 목록으로
+            단원 지도로
           </Link>
           {wrong.length > 0 ? (
             <Link

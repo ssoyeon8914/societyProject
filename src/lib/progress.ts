@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { notify, subscribe } from "@/lib/papers";
-import type { Question } from "@/lib/types";
+import type { Question, Unit } from "@/lib/types";
 
 // 학생 성장 기록. 로그인 없이 이 기기의 브라우저에만 저장한다.
 const STORAGE_KEY = "sahoe-progress-v1";
@@ -25,6 +25,9 @@ export type ProgressData = {
   review: string[];
   // 단원 평가 점수(100점 만점): 단원 id → 최고·최근 점수
   exams: Record<string, ExamRecord>;
+  // `${unitId}|${standardCode}` → 스테이지를 끝까지 푼 횟수(별 개수와 무관)
+  clears: Record<string, number>;
+  settings: { lockStages: boolean };
 };
 
 export type ExamRecord = { best: number; last: number; t: number };
@@ -32,7 +35,15 @@ export type ExamRecord = { best: number; last: number; t: number };
 const EMPTY_RAW = "";
 
 function emptyData(): ProgressData {
-  return { v: 1, attempts: [], best: {}, review: [], exams: {} };
+  return {
+    v: 1,
+    attempts: [],
+    best: {},
+    review: [],
+    exams: {},
+    clears: {},
+    settings: { lockStages: true },
+  };
 }
 
 function readRaw() {
@@ -53,6 +64,8 @@ export function parseProgress(raw: string): ProgressData {
       best: parsed.best && typeof parsed.best === "object" ? parsed.best : {},
       review: Array.isArray(parsed.review) ? parsed.review : [],
       exams: parsed.exams && typeof parsed.exams === "object" ? parsed.exams : {},
+      clears: parsed.clears && typeof parsed.clears === "object" ? parsed.clears : {},
+      settings: { lockStages: parsed.settings?.lockStages !== false },
     };
   } catch {
     return emptyData();
@@ -135,11 +148,50 @@ export function recordExam(
   write(applyExam(parseProgress(readRaw()), unitId, score, results));
 }
 
-export function recordStageStars(unitId: string, standardCode: string, stars: number) {
-  const data = parseProgress(readRaw());
+export function applyStageClear(
+  data: ProgressData,
+  unitId: string,
+  standardCode: string,
+  stars: number,
+): ProgressData {
   const key = stageKey(unitId, standardCode);
-  if ((data.best[key] ?? 0) >= stars) return;
-  write({ ...data, best: { ...data.best, [key]: stars } });
+  return {
+    ...data,
+    best: { ...data.best, [key]: Math.max(stars, data.best[key] ?? 0) },
+    clears: { ...data.clears, [key]: (data.clears[key] ?? 0) + 1 },
+  };
+}
+
+export function recordStageClear(unitId: string, standardCode: string, stars: number) {
+  write(applyStageClear(parseProgress(readRaw()), unitId, standardCode, stars));
+}
+
+export function setLockStages(lockStages: boolean) {
+  const data = parseProgress(readRaw());
+  write({ ...data, settings: { ...data.settings, lockStages } });
+}
+
+// 1단계 기록(별만 있고 끝낸 횟수가 없음)도 끝낸 것으로 본다.
+export function isCleared(data: ProgressData, unitId: string, standardCode: string) {
+  const key = stageKey(unitId, standardCode);
+  return (data.clears[key] ?? 0) > 0 || (data.best[key] ?? 0) > 0;
+}
+
+// 잠금이 켜져 있으면 앞 스테이지를 끝내야 다음 스테이지가 열린다. index는 0부터.
+export function isStageOpen(
+  data: ProgressData,
+  unit: Pick<Unit, "id" | "standards">,
+  index: number,
+) {
+  if (!data.settings.lockStages || index === 0) return true;
+  const previous = unit.standards[index - 1];
+  return previous ? isCleared(data, unit.id, previous.code) : false;
+}
+
+// 잠금이 켜져 있으면 스테이지를 모두 끝내야 단원 평가가 열린다.
+export function isExamOpen(data: ProgressData, unit: Pick<Unit, "id" | "standards">) {
+  if (!data.settings.lockStages) return true;
+  return unit.standards.every((standard) => isCleared(data, unit.id, standard.code));
 }
 
 // 성취기준별 최근 10번 풀이의 정답률. 힌트로 맞히면 절반만 인정한다. 푼 적이 없으면 null.

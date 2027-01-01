@@ -11,14 +11,14 @@ import {
   masteryOf,
   pickStageQuestions,
   recordAttempt,
-  recordStageStars,
+  recordStageClear,
   starsFor,
   useProgress,
   type AttemptResult,
 } from "@/lib/progress";
 import type { Question, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { stageHref } from "./stage-select";
+import { learnHref } from "@/lib/routes";
 import {
   btnClass,
   Buddy,
@@ -49,8 +49,8 @@ export function StagePlay({ unit, stage }: { unit: Unit; stage: number }) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-sm text-stu-sub">
         스테이지를 찾지 못했어요.{" "}
-        <Link href={stageHref(unit.id)} className="font-bold text-stu-pri underline">
-          스테이지 목록으로
+        <Link href={learnHref(unit.id)} className="font-bold text-stu-pri underline">
+          단원 지도로
         </Link>
       </main>
     );
@@ -155,7 +155,7 @@ function StageRun({
       return;
     }
     const firstCount = states.filter((item) => item.result === "first").length;
-    if (info) recordStageStars(unit.id, info.code, starsFor(firstCount));
+    if (info) recordStageClear(unit.id, info.code, starsFor(firstCount));
     setFinished(true);
   }
 
@@ -186,8 +186,8 @@ function StageRun({
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-sm text-stu-sub">
         풀 문제가 없어요.{" "}
-        <Link href={stageHref(unit.id)} className="font-bold text-stu-pri underline">
-          스테이지 목록으로
+        <Link href={learnHref(unit.id)} className="font-bold text-stu-pri underline">
+          단원 지도로
         </Link>
       </main>
     );
@@ -208,7 +208,7 @@ function StageRun({
   return (
     <>
       <StuHeader
-        backHref={stageHref(unit.id)}
+        backHref={learnHref(unit.id)}
         title={title}
         subtitle={subtitle}
         right={<Chip>{`${Math.min(index + 1, questions.length)} / ${questions.length}`}</Chip>}
@@ -490,7 +490,7 @@ function StageClear({
   return (
     <>
       <StuHeader
-        backHref={stageHref(unit.id)}
+        backHref={learnHref(unit.id)}
         title={info ? `스테이지 ${info.stage} 완료` : "다시 풀기 완료"}
         subtitle={info ? `${info.code} · ${unit.title}` : unit.title}
       />
@@ -538,10 +538,16 @@ function StageClear({
             {info ? "새 문제로 다시 도전" : "한 번 더 풀기"}
           </button>
           <Link
-            href={info && hasNext ? stageHref(unit.id, info.stage + 1) : stageHref(unit.id)}
+            href={
+              !info
+                ? learnHref(unit.id)
+                : hasNext
+                  ? learnHref(unit.id, { stage: info.stage + 1 })
+                  : learnHref(unit.id, { exam: true })
+            }
             className={btnClass()}
           >
-            {info && hasNext ? `스테이지 ${info.stage + 1}로` : "스테이지 목록으로"}
+            {!info ? "단원 지도로" : hasNext ? `스테이지 ${info.stage + 1}로` : "단원 평가 보러 가기"}
           </Link>
         </div>
       </main>
