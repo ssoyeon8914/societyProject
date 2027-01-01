@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, ClipboardList, PenLine, Printer, Sparkles } from "lucide-react";
+import { ChevronRight, ClipboardList, Printer, Sparkles } from "lucide-react";
 import { getUnit } from "@/data/curriculum";
 import { getQuestionsByUnit } from "@/data/questions";
 import { Badge } from "@/components/ui/badge";
@@ -79,19 +79,13 @@ export default async function UnitPage({
             <ClipboardList data-icon="inline-start" />
             문항 골라 만들기
           </Link>
+          {/* 학생 연습은 학생 화면(스테이지·단원 평가)에서 한다. 선생님은 여기서 미리 본다. */}
           <Link
             href={`/unit/${unit.id}/learn`}
             className={buttonVariants({ variant: "outline", size: "lg" })}
           >
             <Sparkles data-icon="inline-start" />
-            스테이지로 공부하기
-          </Link>
-          <Link
-            href={teacherUnitHref(unit.id, "practice")}
-            className={buttonVariants({ variant: "outline", size: "lg" })}
-          >
-            <PenLine data-icon="inline-start" />
-            연습 풀이
+            학생 화면 미리 보기
           </Link>
         </div>
       </div>

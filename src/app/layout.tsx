@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: "%s · 사회 탐험",
   },
   description:
-    "2022 개정 교육과정 초등 사회 3~6학년 단원별로 단원평가를 구성하고, 미리보기·정답지·연습 풀이를 준비합니다.",
+    "2022 개정 교육과정 초등 사회 3~6학년 단원별로 스테이지 학습과 단원 평가를 하고, 선생님은 평가지·정답지를 준비합니다.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

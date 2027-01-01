@@ -5,7 +5,7 @@ export function teacherGradeHref(grade: number) {
   return `/teacher/grade/${grade}`;
 }
 
-export function teacherUnitHref(unitId: string, page?: "prepare" | "practice") {
+export function teacherUnitHref(unitId: string, page?: "prepare") {
   return page ? `/teacher/unit/${unitId}/${page}` : `/teacher/unit/${unitId}`;
 }
 

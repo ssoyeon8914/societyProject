@@ -1,6 +1,6 @@
 import type { Question } from "@/lib/types";
 
-// 연습 풀이와 스테이지가 같은 기준으로 채점한다.
+// 스테이지와 단원 평가가 같은 기준으로 채점한다.
 export function gradeAnswer(question: Question, raw: string) {
   const value = raw.trim();
   if (!value) return false;

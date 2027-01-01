@@ -6,4 +6,6 @@
 /grade/:grade         /teacher/grade/:grade          301
 /unit/:id             /teacher/unit/:id              301
 /unit/:id/prepare     /teacher/unit/:id/prepare      301
-/unit/:id/practice    /teacher/unit/:id/practice     301
+/unit/:id/practice    /unit/:id/learn                301
+# 연습 풀이는 학생 화면(스테이지·단원 평가)으로 합쳤다.
+/teacher/unit/:id/practice  /unit/:id/learn          301
