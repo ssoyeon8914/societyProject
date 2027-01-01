@@ -2,10 +2,12 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { notify, subscribe } from "@/lib/papers";
+import { scopedKey } from "@/lib/profiles";
 
 // 풀던 스테이지(또는 틀린 문제 다시 풀기)를 저장해 나갔다 와도 이어서 풀게 한다.
 // 한 번에 하나만 기억하고, 하루가 지나면 버린다.
-const KEY = "sahoe-stage-run-v1";
+// 프로필마다 따로 저장한다(게스트는 이 이름 그대로).
+export const RUN_KEY = "sahoe-stage-run-v1";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export type SavedRun<State = unknown> = {
@@ -27,7 +29,7 @@ export function runKey(unitId: string, stage?: number, retry?: string[]) {
 
 function readRaw() {
   try {
-    return window.localStorage.getItem(KEY) ?? "";
+    return window.localStorage.getItem(scopedKey(RUN_KEY)) ?? "";
   } catch {
     return "";
   }
@@ -53,7 +55,7 @@ export function loadRun<State>(key: string, now = Date.now()): SavedRun<State> |
 
 export function saveRun(run: SavedRun) {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(run));
+    window.localStorage.setItem(scopedKey(RUN_KEY), JSON.stringify(run));
   } catch {
     return;
   }
@@ -62,7 +64,7 @@ export function saveRun(run: SavedRun) {
 
 export function clearRun() {
   try {
-    window.localStorage.removeItem(KEY);
+    window.localStorage.removeItem(scopedKey(RUN_KEY));
   } catch {
     return;
   }

@@ -9,6 +9,7 @@ import { levelInfo, nextMission, type Mission } from "@/lib/growth";
 import { resolveLevel, setStudentGrade, useProgress } from "@/lib/progress";
 import { learnHref, TEACHER_HOME } from "@/lib/routes";
 import { runProgress, useActiveRun, type SavedRun } from "@/lib/stage-run";
+import { GUEST_ID, NAME_MAX, nameProblem, renameProfile, useProfiles } from "@/lib/profiles";
 import type { Grade } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { UnitGrid } from "./growth-page";
@@ -23,6 +24,7 @@ export function StudentHome() {
   const [picking, setPicking] = useState(false);
   const level = levelInfo(progress);
   const active = useActiveRun();
+  const { activeProfile } = useProfiles();
 
   const teacherLink = (
     <Link
@@ -41,7 +43,10 @@ export function StudentHome() {
           <GradePicker
             first={!grade}
             current={grade}
-            onPick={(value) => {
+            askName={!grade && activeProfile.id === GUEST_ID && activeProfile.name === "게스트"}
+            onPick={(value, name) => {
+              // 처음 방문 때 적은 별명은 게스트 프로필 이름이 된다.
+              if (name && !nameProblem(name, activeProfile.id)) renameProfile(activeProfile.id, name);
               setStudentGrade(value);
               setPicking(false);
             }}
@@ -81,12 +86,15 @@ export function StudentHome() {
 function GradePicker({
   first,
   current,
+  askName,
   onPick,
 }: {
   first: boolean;
   current?: Grade;
-  onPick: (grade: Grade) => void;
+  askName: boolean;
+  onPick: (grade: Grade, name: string) => void;
 }) {
+  const [name, setName] = useState("");
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
@@ -96,12 +104,24 @@ function GradePicker({
           <p className="text-xs text-stu-sub">고른 학년은 이 기기에 기억해 둘게요. 언제든 바꿀 수 있어요.</p>
         </div>
       </div>
+      {askName ? (
+        <label className="flex flex-col gap-1 text-xs text-stu-sub">
+          별명 (선택 · 실제 이름 대신 별명을 써 주세요)
+          <input
+            value={name}
+            maxLength={NAME_MAX}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="예: 별빛탐험가"
+            className="min-h-11 rounded-(--stu-r) border-2 border-stu-line bg-stu-surf px-3 text-base text-stu-ink outline-none focus:border-stu-pri"
+          />
+        </label>
+      ) : null}
       <div className="grid grid-cols-4 gap-2">
         {GRADES.map((item) => (
           <button
             key={item}
             type="button"
-            onClick={() => onPick(item)}
+            onClick={() => onPick(item, name)}
             aria-pressed={item === current}
             className={cn(
               "min-h-14 rounded-(--stu-r) border-2 text-lg font-black",

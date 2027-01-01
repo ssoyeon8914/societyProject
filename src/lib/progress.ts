@@ -2,10 +2,12 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { notify, subscribe } from "@/lib/papers";
+import { scopedKey } from "@/lib/profiles";
 import type { Question, Unit } from "@/lib/types";
 
 // 학생 성장 기록. 로그인 없이 이 기기의 브라우저에만 저장한다.
-const STORAGE_KEY = "sahoe-progress-v1";
+// 프로필마다 따로 저장한다(게스트는 이 이름 그대로).
+export const PROGRESS_KEY = "sahoe-progress-v1";
 const MAX_ATTEMPTS = 3000;
 const MASTERY_WINDOW = 10;
 export const STAGE_SIZE = 5;
@@ -53,7 +55,7 @@ function emptyData(): ProgressData {
 
 function readRaw() {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) ?? EMPTY_RAW;
+    return window.localStorage.getItem(scopedKey(PROGRESS_KEY)) ?? EMPTY_RAW;
   } catch {
     return EMPTY_RAW;
   }
@@ -93,7 +95,7 @@ export function useProgress() {
 
 function write(data: ProgressData) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    window.localStorage.setItem(scopedKey(PROGRESS_KEY), JSON.stringify(data));
   } catch {
     return;
   }

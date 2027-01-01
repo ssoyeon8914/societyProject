@@ -7,6 +7,7 @@ import { Map as MapIcon, NotebookPen, Sprout } from "lucide-react";
 import { resolveLevel, useProgress } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { LevelContext } from "./level";
+import { ProfileChip } from "./profile-menu";
 
 const TABS = [
   { href: "/", label: "공부", icon: MapIcon },
@@ -47,7 +48,10 @@ export function StudentShell({ right, children }: { right?: ReactNode; children:
                 </Link>
               ))}
             </nav>
-            <div className="ml-auto flex items-center gap-2">{right}</div>
+            <div className="ml-auto flex items-center gap-2">
+              <ProfileChip />
+              {right}
+            </div>
           </div>
         </header>
         {children}

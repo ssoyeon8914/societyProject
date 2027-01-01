@@ -28,6 +28,7 @@ import type { Grade, Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { useLevel } from "./level";
+import { ProfileCard } from "./profile-menu";
 import { StudentShell } from "./student-shell";
 import { btnClass, Buddy, Card, Chip, MasteryRow, ProgressBar } from "./ui";
 import { standardName } from "@/data/standard-names";
@@ -74,6 +75,7 @@ export function GrowthPage() {
         <main className="mx-auto grid w-full max-w-[1200px] grid-cols-[320px_1fr] gap-5 px-10 py-6">
           <div className="flex flex-col gap-4">
             {profile}
+            <ProfileCard />
             {style}
             {transfer}
           </div>
@@ -87,6 +89,7 @@ export function GrowthPage() {
           {profile}
           {units}
           {badges}
+          <ProfileCard />
           {style}
           {transfer}
         </main>
