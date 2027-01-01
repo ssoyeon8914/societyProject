@@ -9,6 +9,7 @@ import { getQuestionsByIds } from "@/data/questions";
 import { ExamPaper } from "@/components/exam-paper";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useCustomQuestions } from "@/lib/custom-questions";
 import {
   distributePoints,
   quickPaperQuestionIds,
@@ -39,6 +40,7 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
   );
   const saved = usePaper(paperId);
   const defaults = usePaperDefaults();
+  const customQuestions = useCustomQuestions();
   // 바로 평가지는 저장하지 않고 주소(단원+묶음 번호)만으로 매번 같은 문항을 만든다.
   const quickUnits = useMemo(
     () =>
@@ -79,12 +81,14 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
     if (!paper) return [];
     return distributePoints(
       withShuffledChoices(
-        getQuestionsByIds(paper.questionIds),
+        getQuestionsByIds(paper.questionIds, customQuestions),
         paper.shuffleChoices,
         paper.id,
       ),
     );
-  }, [paper]);
+  }, [paper, customQuestions]);
+  // 직접 추가한 문항은 만든 기기에만 있어 다른 기기에서는 빠질 수 있다.
+  const missingCount = paper ? paper.questionIds.length - questions.length : 0;
 
   if (!hydrated) {
     return (
@@ -204,6 +208,13 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
             열면 어디서든 같은 문항의 평가지와 정답지가 나옵니다.
           </p>
         </div>
+      ) : null}
+      {missingCount > 0 ? (
+        <p className="no-print mb-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
+          직접 추가한 문항 {missingCount}개를 이 기기에서 찾지 못해 빼고
+          보여 줍니다. 문항을 만든 기기에서 열거나, 지운 문항이면 평가지를 고쳐
+          주세요.
+        </p>
       ) : null}
       <ExamPaper
         units={quick ? quickUnits : [unit]}

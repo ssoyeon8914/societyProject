@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { CustomQuestionForm } from "@/components/custom-question-form";
 import { QuestionPreview } from "@/components/question-preview";
 import {
   AUTO_PAPER_COUNT,
@@ -28,6 +29,12 @@ import {
   upsertPaper,
   usePaper,
 } from "@/lib/papers";
+import {
+  deleteCustomQuestion,
+  isCustomQuestion,
+  upsertCustomQuestion,
+  useCustomQuestions,
+} from "@/lib/custom-questions";
 import { paperHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +61,7 @@ export function PaperBuilder({
 
 function BuilderForm({
   unit,
-  questions,
+  questions: bankQuestions,
   editing,
 }: {
   unit: Unit;
@@ -62,6 +69,14 @@ function BuilderForm({
   editing: SavedPaper | null;
 }) {
   const router = useRouter();
+  const customQuestions = useCustomQuestions(unit.id);
+  // 직접 추가한 문항을 문항 은행 앞에 보여 준다.
+  const questions = useMemo(
+    () => [...customQuestions, ...bankQuestions],
+    [customQuestions, bankQuestions],
+  );
+  // "new"면 새 문항 입력, Question이면 그 문항 고치기.
+  const [formTarget, setFormTarget] = useState<"new" | Question | null>(null);
   // 첫 화면은 서버 렌더와 같아야 하므로 단원 id로 고정된 구성을 쓴다.
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     editing
@@ -105,6 +120,29 @@ function BuilderForm({
         ? current.filter((item) => item !== id)
         : [...current, id],
     );
+  }
+
+  function saveCustom(question: Question) {
+    upsertCustomQuestion(question);
+    if (formTarget === "new") {
+      setSelectedIds((current) => [...current, question.id]);
+      toast.success("문항을 추가하고 평가지에 넣었습니다.");
+    } else {
+      toast.success("문항을 고쳤습니다.");
+    }
+    setFormTarget(null);
+  }
+
+  function removeCustom(question: Question) {
+    if (
+      !window.confirm(
+        "이 문항을 지울까요? 이 문항을 넣어 저장한 평가지에서도 빠집니다.",
+      )
+    ) {
+      return;
+    }
+    deleteCustomQuestion(question.id);
+    setSelectedIds((current) => current.filter((id) => id !== question.id));
   }
 
   function saveAndOpen(kind: "paper" | "key") {
@@ -171,7 +209,21 @@ function BuilderForm({
           <Button variant="outline" onClick={() => setSelectedIds([])}>
             선택 해제
           </Button>
+          <Button variant="outline" onClick={() => setFormTarget("new")}>
+            ＋ 문항 직접 추가
+          </Button>
         </div>
+        {formTarget ? (
+          <div className="mb-3">
+            <CustomQuestionForm
+              key={formTarget === "new" ? "new" : formTarget.id}
+              unit={unit}
+              initial={formTarget === "new" ? undefined : formTarget}
+              onSave={saveCustom}
+              onCancel={() => setFormTarget(null)}
+            />
+          </div>
+        ) : null}
         <div className="grid gap-3">
           {filtered.map((question) => {
             const checked = selectedIds.includes(question.id);
@@ -182,6 +234,8 @@ function BuilderForm({
                 tabIndex={0}
                 onClick={() => toggle(question.id)}
                 onKeyDown={(event) => {
+                  // 안쪽 고치기·지우기 버튼의 키 입력은 그 버튼이 처리한다.
+                  if (event.target !== event.currentTarget) return;
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     toggle(question.id);
@@ -201,6 +255,33 @@ function BuilderForm({
                     <Badge variant="outline">{typeLabel(question.type)}</Badge>
                     <Badge variant="outline">{question.difficulty}</Badge>
                     <Badge variant="secondary">{question.standardCode}</Badge>
+                    {isCustomQuestion(question.id) ? (
+                      <>
+                        <Badge>직접 추가</Badge>
+                        <span className="ml-auto flex gap-1">
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setFormTarget(question);
+                            }}
+                          >
+                            고치기
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              removeCustom(question);
+                            }}
+                          >
+                            지우기
+                          </Button>
+                        </span>
+                      </>
+                    ) : null}
                   </div>
                   <QuestionPreview question={question} />
                 </div>

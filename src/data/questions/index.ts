@@ -19,8 +19,10 @@ export function getQuestionMap() {
   return new Map(QUESTIONS.map((question) => [question.id, question]));
 }
 
-export function getQuestionsByIds(ids: string[]) {
+// extra: 이 기기에 저장된 선생님 직접 추가 문항
+export function getQuestionsByIds(ids: string[], extra: Question[] = []) {
   const map = getQuestionMap();
+  for (const question of extra) map.set(question.id, question);
   return ids
     .map((id) => map.get(id))
     .filter((question): question is Question => Boolean(question));

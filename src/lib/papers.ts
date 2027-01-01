@@ -78,11 +78,11 @@ function parsePapers(raw: string): SavedPaper[] {
   }
 }
 
-function notify() {
+export function notify() {
   window.dispatchEvent(new Event(EVENT_NAME));
 }
 
-function subscribe(onStoreChange: () => void) {
+export function subscribe(onStoreChange: () => void) {
   window.addEventListener("storage", onStoreChange);
   window.addEventListener(EVENT_NAME, onStoreChange);
   return () => {
