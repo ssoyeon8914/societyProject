@@ -144,7 +144,7 @@ export function ProfileChip() {
                 로그인하고 기록 이어 가기 →
               </Link>
             )}
-            <Link href="/me" onClick={() => setOpen(false)} className="text-right text-xs font-bold text-stu-pri">
+            <Link href="/me/settings" onClick={() => setOpen(false)} className="text-right text-xs font-bold text-stu-pri">
               프로필 관리 →
             </Link>
           </Card>
@@ -154,7 +154,7 @@ export function ProfileChip() {
   );
 }
 
-// 나의 성장 화면의 프로필 관리: 이름 고치기, 다른 별명으로 바꾸기, 지우기.
+// 설정 화면의 프로필 관리: 이름 고치기, 다른 별명으로 바꾸기, 지우기.
 export function ProfileCard() {
   const account = useAccount();
   const { list, activeProfile } = useProfiles();

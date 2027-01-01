@@ -24,8 +24,8 @@ export function AdminPage() {
       <main className="mx-auto flex w-full max-w-[640px] flex-col gap-4 px-4 py-5">
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-extrabold">계정 관리 · 학습 기록</h1>
-          <Link href="/me" className="text-xs font-bold text-stu-pri">
-            ← 나의 성장
+          <Link href="/me/settings" className="text-xs font-bold text-stu-pri">
+            ← 설정
           </Link>
         </div>
         {account?.admin ? <Users /> : <Card><p className="text-sm">관리자 계정으로 로그인해야 볼 수 있어요.</p></Card>}

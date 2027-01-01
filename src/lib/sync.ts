@@ -24,7 +24,7 @@ const KEEPALIVE_MAX = 60_000; // 브라우저가 앱을 닫은 뒤에도 보내 
 const LOGOUT_KEY = "sahoe-logout-pending";
 const DEFAULT_NAME = "나";
 
-// ---------- 상태(나의 성장 카드에 보여 준다) ----------
+// ---------- 상태(설정 화면의 카드에 보여 준다) ----------
 
 // login: 다시 로그인해야 함, off: 서버에 동기화 설정이 없음
 export type SyncState = "idle" | "syncing" | "ok" | "offline" | "error" | "login" | "off";

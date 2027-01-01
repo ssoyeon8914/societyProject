@@ -33,7 +33,7 @@ export function LoginPage() {
         return;
       }
       markAsked();
-      router.push("/me");
+      router.push("/me/settings");
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "로그인하지 못했어요. 다시 시도해 주세요.");
       setBusy(false);
@@ -47,7 +47,7 @@ export function LoginPage() {
           {asking ? (
             <>
               <h1 className="text-lg font-extrabold">로그인했어요</h1>
-              <ImportPanel onDone={() => router.push("/me")} />
+              <ImportPanel onDone={() => router.push("/me/settings")} />
             </>
           ) : (
             <form onSubmit={submit} className="flex flex-col gap-3">

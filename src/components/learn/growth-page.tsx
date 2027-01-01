@@ -2,37 +2,28 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ClipboardPaste, Copy, RotateCcw } from "lucide-react";
+import { ChevronRight, RotateCcw, Settings } from "lucide-react";
 import { GRADES, getUnit, getUnitsByGrade } from "@/data/curriculum";
 import { QUESTIONS } from "@/data/questions";
 import {
   badgesOf,
-  exportCode,
-  importCode,
   levelInfo,
-  mergeProgress,
   unitStars,
 } from "@/lib/growth";
 import {
-  loadProgress,
   masteryOf,
   resolveLevel,
-  saveProgress,
-  setShortChoice,
-  setTheme,
   useProgress,
   type ProgressData,
-  type ThemeSetting,
 } from "@/lib/progress";
+import { useAccount } from "@/lib/account";
+import { useProfiles } from "@/lib/profiles";
 import { historyResult, historyUnitLabel, historyWhat, unitAverage } from "@/lib/report";
 import { learnHref } from "@/lib/routes";
 import type { Grade } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { useLevel } from "./level";
-import { InstallCard } from "./install-card";
-import { ProfileCard } from "./profile-menu";
-import { SyncCard } from "./sync-card";
 import { StudentShell } from "./student-shell";
 import { btnClass, Buddy, Card, Chip, MasteryRow, ProgressBar } from "./ui";
 import { standardName } from "@/data/standard-names";
@@ -70,13 +61,7 @@ export function GrowthPage() {
   const units = <UnitGrid title="단원별 숙달도" />;
 
   const badges = <BadgesCard progress={progress} />;
-  const transfer = <TransferCard />;
-  const style = (
-    <>
-      <ThemeCard setting={progress.settings.theme} />
-      <ShortChoiceCard on={progress.settings.shortChoice} />
-    </>
-  );
+  const settings = <SettingsLink />;
 
   return (
     <StudentShell right={<Chip>{`Lv.${level.level}`}</Chip>}>
@@ -84,11 +69,7 @@ export function GrowthPage() {
         <main className="mx-auto grid w-full max-w-[1200px] grid-cols-[320px_1fr] gap-5 px-10 py-6">
           <div className="flex flex-col gap-4">
             {profile}
-            <ProfileCard />
-            <SyncCard />
-            {style}
-            <InstallCard />
-            {transfer}
+            {settings}
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             {units}
@@ -102,14 +83,32 @@ export function GrowthPage() {
           {units}
           <RecentCard progress={progress} />
           {badges}
-          <ProfileCard />
-          <SyncCard />
-          {style}
-          <InstallCard />
-          {transfer}
+          {settings}
         </main>
       )}
     </StudentShell>
+  );
+}
+
+// 설정으로 가는 카드: 별명·로그인·화면 스타일·앱 설치는 설정 화면에 모아 둔다.
+function SettingsLink() {
+  const { activeProfile } = useProfiles();
+  const account = useAccount();
+  return (
+    <Link href="/me/settings" className="block">
+      <Card className="flex items-center gap-3 hover:border-stu-pri">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-stu-pri-50 text-stu-pri">
+          <Settings className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-extrabold">설정</span>
+          <span className="block truncate text-xs text-stu-sub">
+            {`${activeProfile.name} · ${account ? `${account.id}로 로그인` : "로그인 안 함"} · 화면 스타일 · 앱 설치`}
+          </span>
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-stu-sub" />
+      </Card>
+    </Link>
   );
 }
 
@@ -212,66 +211,6 @@ function RecentCard({ progress }: { progress: ProgressData }) {
 }
 
 
-// 3학년 단답을 보기에서 고를지: 한글 입력이 어려운 저학년을 위해 기본은 켜 둔다.
-function ShortChoiceCard({ on }: { on: boolean }) {
-  return (
-    <Card className="flex items-center justify-between gap-3">
-      <div>
-        <h2 className="text-base font-extrabold">단답 문제</h2>
-        <p className="text-xs leading-5 text-stu-sub">
-          3학년 단답을 보기 4개 중에서 골라요. 끄면 답을 직접 써요.
-        </p>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label="3학년 단답을 보기에서 고르기"
-        onClick={() => setShortChoice(!on)}
-        className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", on ? "bg-stu-pri" : "bg-[#cbd2de]")}
-      >
-        <span className={cn("absolute top-0.5 size-5 rounded-full bg-white transition-[left]", on ? "left-[18px]" : "left-0.5")} />
-      </button>
-    </Card>
-  );
-}
-
-const THEME_OPTIONS: { value: ThemeSetting; label: string; note: string }[] = [
-  { value: "auto", label: "자동", note: "학년에 맞게(초등은 밝게)" },
-  { value: "el", label: "밝게", note: "캐릭터·별·단원 지도" },
-  { value: "hs", label: "차분하게", note: "진도표·숙달도 중심" },
-];
-
-// 화면 스타일: 고학년이 캐릭터·별을 유치하게 느끼면 차분한 화면으로 바꿀 수 있다.
-function ThemeCard({ setting }: { setting: ThemeSetting }) {
-  return (
-    <Card>
-      <h2 className="text-base font-extrabold">화면 스타일</h2>
-      <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="화면 스타일">
-        {THEME_OPTIONS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={setting === option.value}
-            onClick={() => setTheme(option.value)}
-            className={cn(
-              "flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-(--stu-r) border-2 px-1 py-2 text-center",
-              setting === option.value
-                ? "border-stu-pri bg-stu-pri-50 text-stu-pri"
-                : "border-stu-line bg-stu-surf text-stu-ink hover:border-stu-pri",
-            )}
-          >
-            <span className="text-sm font-bold">{option.label}</span>
-            <span className="text-[11px] leading-tight text-stu-sub">{option.note}</span>
-          </button>
-        ))}
-      </div>
-      <p className="mt-2 text-xs text-stu-sub">이 기기의 모든 학생 화면에 적용돼요.</p>
-    </Card>
-  );
-}
-
 export function ReviewCard({ progress }: { progress: ProgressData }) {
   const groups = new Map<string, { title: string; ids: string[]; stems: string[] }>();
   for (const id of progress.review) {
@@ -357,86 +296,6 @@ function BadgesCard({ progress }: { progress: ProgressData }) {
           ? `${selected.name}: ${selected.rule}${selected.earned ? " · 받았어요!" : ""}`
           : "배지를 누르면 얻는 방법이 보여요."}
       </p>
-    </Card>
-  );
-}
-
-function TransferCard() {
-  const [code, setCode] = useState("");
-  const [input, setInput] = useState("");
-  const [message, setMessage] = useState("");
-
-  async function makeCode() {
-    setCode(await exportCode(loadProgress()));
-    setMessage("");
-  }
-
-  async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setMessage("코드를 복사했어요. 다른 기기의 '나의 성장'에 붙여 넣으세요.");
-    } catch {
-      setMessage("복사하지 못했어요. 코드 칸을 길게 눌러 직접 복사해 주세요.");
-    }
-  }
-
-  async function bringIn() {
-    try {
-      const other = await importCode(input);
-      const merged = mergeProgress(loadProgress(), other);
-      saveProgress(merged);
-      setInput("");
-      setMessage(`기록을 합쳤어요. 풀이 기록 ${other.attempts.length}개를 가져왔어요.`);
-    } catch {
-      setMessage("코드를 읽지 못했어요. 'SAHOE1.'로 시작하는 코드 전체를 붙여 넣었는지 확인해 주세요.");
-    }
-  }
-
-  return (
-    <Card>
-      <h2 className="text-base font-extrabold">기록 옮기기</h2>
-      <p className="mt-1 text-xs leading-5 text-stu-sub">
-        로그인하지 않고 다른 기기에서 이어 하려면 여기서 코드를 만들어, 그 기기의
-        &lsquo;나의 성장&rsquo;에 붙여 넣으세요. 두 기기의 기록이 합쳐져요.
-      </p>
-      <div className="mt-3 flex flex-col gap-2">
-        {code ? (
-          <>
-            <textarea
-              readOnly
-              value={code}
-              aria-label="내 기록 코드"
-              onFocus={(event) => event.target.select()}
-              className="h-20 w-full resize-none rounded-xl border-2 border-stu-line bg-stu-bg p-2 font-mono text-[11px] break-all"
-            />
-            <button type="button" className={btnClass()} onClick={copyCode}>
-              <Copy className="size-4" />
-              코드 복사
-            </button>
-          </>
-        ) : (
-          <button type="button" className={btnClass("secondary")} onClick={makeCode}>
-            기록 코드 만들기
-          </button>
-        )}
-        <textarea
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          placeholder="다른 기기에서 만든 코드를 붙여 넣으세요"
-          aria-label="다른 기기의 기록 코드"
-          className="mt-2 h-20 w-full resize-none rounded-xl border-2 border-stu-line bg-stu-surf p-2 font-mono text-[11px] break-all outline-none focus:border-stu-pri"
-        />
-        <button
-          type="button"
-          className={btnClass("secondary")}
-          disabled={!input.trim()}
-          onClick={bringIn}
-        >
-          <ClipboardPaste className="size-4" />
-          불러와서 합치기
-        </button>
-        {message ? <p className="text-xs leading-5 text-stu-pri">{message}</p> : null}
-      </div>
     </Card>
   );
 }

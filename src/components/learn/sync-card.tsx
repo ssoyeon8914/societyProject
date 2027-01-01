@@ -21,7 +21,7 @@ const STATUS: Record<SyncState, string> = {
   off: "지금은 동기화를 쓸 수 없어요. 기록은 이 기기에 저장돼요.",
 };
 
-// 나의 성장 화면의 "기록 이어 가기": 로그인 안내, 동기화 상태, 로그아웃
+// 설정 화면의 "기록 이어 가기": 로그인 안내, 동기화 상태, 로그아웃
 export function SyncCard() {
   const account = useAccount();
   return (

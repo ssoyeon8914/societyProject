@@ -220,7 +220,7 @@ export function UnitMap({ unit }: { unit: Unit }) {
           <p className="px-1 text-xs leading-5 text-stu-sub">
             {account
               ? `${account.id} 계정으로 기록이 이어져요. 다른 기기에서도 같은 아이디로 로그인하세요.`
-              : "기록은 이 기기의 브라우저에만 저장돼요. 나의 성장에서 로그인하면 다른 기기에서도 이어져요."}
+              : "기록은 이 기기의 브라우저에만 저장돼요. 나의 성장 → 설정에서 로그인하면 다른 기기에서도 이어져요."}
           </p>
         </aside>
       </main>

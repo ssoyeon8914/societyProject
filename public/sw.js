@@ -8,9 +8,9 @@
  * - 로그인·동기화 API(/_api)는 저장하지 않는다.
  * - 동작을 바꾸면 CACHE_VERSION을 올린다(옛 캐시는 지워진다).
  */
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const CACHE = `sahoe-${CACHE_VERSION}`;
-const PAGES = ["/", "/me", "/review", "/unit/g3-01/learn","/unit/g3-02/learn","/unit/g3-03/learn","/unit/g3-04/learn","/unit/g4-05/learn","/unit/g4-06/learn","/unit/g4-07/learn","/unit/g4-08/learn","/unit/g4-09/learn","/unit/g4-10/learn","/unit/g5-01/learn","/unit/g5-02/learn","/unit/g5-03/learn","/unit/g5-04/learn","/unit/g5-05/learn","/unit/g5-06/learn","/unit/g6-07/learn","/unit/g6-08/learn","/unit/g6-09/learn","/unit/g6-10/learn","/unit/g6-11/learn","/unit/g6-12/learn"];
+const PAGES = ["/", "/me", "/me/settings", "/review", "/unit/g3-01/learn","/unit/g3-02/learn","/unit/g3-03/learn","/unit/g3-04/learn","/unit/g4-05/learn","/unit/g4-06/learn","/unit/g4-07/learn","/unit/g4-08/learn","/unit/g4-09/learn","/unit/g4-10/learn","/unit/g5-01/learn","/unit/g5-02/learn","/unit/g5-03/learn","/unit/g5-04/learn","/unit/g5-05/learn","/unit/g5-06/learn","/unit/g6-07/learn","/unit/g6-08/learn","/unit/g6-09/learn","/unit/g6-10/learn","/unit/g6-11/learn","/unit/g6-12/learn"];
 
 function assetUrls(html) {
   return [...new Set(html.match(/\/_next\/static\/[^"'\s)]+/g) ?? [])];
