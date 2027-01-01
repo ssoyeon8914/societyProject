@@ -1,22 +1,10 @@
 import type { Metadata } from "next";
-import { Noto_Sans_KR, Noto_Serif_KR } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { PwaRegister } from "@/components/pwa-register";
 import { SyncRunner } from "@/components/sync-runner";
+import "./fonts.css";
 import "./globals.css";
-
-const sans = Noto_Sans_KR({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const serif = Noto_Serif_KR({
-  variable: "--font-exam-face",
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-});
 
 export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "사회 탐험", statusBarStyle: "default" },
@@ -33,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ko"
-      className={`${sans.variable} ${serif.variable} h-full antialiased`}
+      className="font-vars h-full antialiased"
     >
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
         <TooltipProvider>

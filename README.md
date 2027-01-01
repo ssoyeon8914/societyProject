@@ -58,6 +58,7 @@ npm run dev        # http://localhost:43127
 
 - **배포:** Cloudflare Pages가 GitHub `main`에 push되면 자동으로 빌드(`npm run build`)해 `out/`을 올립니다.
 - **CI:** GitHub Actions(`.github/workflows/ci.yml`)가 push·PR마다 린트(경고 0) → 타입 검사 → 테스트 → 빌드를 확인합니다. CI는 배포를 막지 않으므로, 실패하면 바로 고칩니다.
+- **글꼴:** Noto Sans KR·Noto Serif KR 조각 파일(약 10MB, SIL OFL)을 `src/app/fonts/`에 두고 `src/app/fonts.css`에서 불러옵니다. 빌드할 때 Google Fonts에서 받지 않으므로 글꼴 다운로드 실패로 배포가 멈추지 않습니다.
 - **빌드 실패 시:** Cloudflare 빌드가 일시적으로 실패하면 대시보드의 "Retry deployment"로 다시 돌립니다.
 
 ## 코드 구조
