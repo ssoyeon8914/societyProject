@@ -73,12 +73,16 @@ export function StagePlay({ unit, stage }: { unit: Unit; stage: number }) {
       subtitle={`${standardName(standard.code)} · ${unit.title}`}
       info={{ stage, code: standard.code, text: standard.text }}
       run={{ key: runKey(unit.id, stage), stage }}
-      pick={() =>
-        pickStageQuestions(
+      pick={() => {
+        const data = loadProgress();
+        return pickStageQuestions(
           getQuestionsByUnit(unit.id).filter((question) => question.standardCode === standard.code),
-          loadProgress(),
-        )
-      }
+          data,
+          Math.random,
+          data.settings.stageSize,
+          data.settings.difficulty,
+        );
+      }}
       onRetry={() => {
         clearRun();
         setRound((value) => value + 1);
@@ -217,7 +221,7 @@ function StageRun({
       return;
     }
     const firstCount = states.filter((item) => item.result === "first").length;
-    if (info) recordStageClear(unit.id, info.code, starsFor(firstCount));
+    if (info) recordStageClear(unit.id, info.code, starsFor(firstCount, questions.length));
     clearRun();
     setFinished(true);
   }
@@ -602,7 +606,7 @@ function StageClear({
   const hint = states.filter((item) => item.result === "hint").length;
   const miss = states.filter((item) => item.result === "miss").length;
   const level = useLevel();
-  const stars = starsFor(first);
+  const stars = starsFor(first, states.length);
   const mastery = info ? masteryOf(progress, info.code) : null;
   const hasNext = info ? info.stage < unit.standards.length : false;
 
@@ -622,7 +626,7 @@ function StageClear({
             </>
           ) : info ? (
             <p className="mt-2 text-xl font-extrabold">
-              5문제 중 {first}문제를 한 번에 맞혔어요
+              {states.length}문제 중 {first}문제를 한 번에 맞혔어요
             </p>
           ) : (
             <p className="mt-2 text-xl font-extrabold">
@@ -653,7 +657,7 @@ function StageClear({
             </Card>
             {level === "el" ? (
               <p className="text-center text-xs text-stu-sub">
-                별은 한 번에 맞힌 문제 수로 정해요 (3개 ★ · 4개 ★★ · 5개 ★★★)
+                별은 한 번에 맞힌 비율로 정해요 (60% ★ · 80% ★★ · 100% ★★★)
               </p>
             ) : null}
           </>

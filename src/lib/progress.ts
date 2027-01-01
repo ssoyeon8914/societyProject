@@ -31,7 +31,15 @@ export type ProgressData = {
   // `${unitId}|${standardCode}` → 스테이지를 끝까지 푼 횟수(별 개수와 무관)
   clears: Record<string, number>;
   // grade: 학생이 고른 학년(처음에는 없음), shortChoice: 3학년 단답을 보기에서 고르기(기본 켜짐)
-  settings: { lockStages: boolean; theme: ThemeSetting; grade?: number; shortChoice: boolean };
+  // stageSize·difficulty: 스테이지 문제 수와 먼저 뽑을 난이도
+  settings: {
+    lockStages: boolean;
+    theme: ThemeSetting;
+    grade?: number;
+    shortChoice: boolean;
+    stageSize: number;
+    difficulty: StageDifficulty;
+  };
 };
 
 // 화면 스타일: auto는 학년에 맞게(초등은 el, 중고등은 hs), el은 밝게, hs는 차분하게.
@@ -50,7 +58,7 @@ function emptyData(): ProgressData {
     review: [],
     exams: {},
     clears: {},
-    settings: { lockStages: true, theme: "auto", shortChoice: true },
+    settings: { lockStages: true, theme: "auto", shortChoice: true, stageSize: STAGE_SIZE, difficulty: "mix" },
   };
 }
 
@@ -77,6 +85,10 @@ export function parseProgress(raw: string): ProgressData {
         lockStages: parsed.settings?.lockStages !== false,
         theme: (["el", "hs"] as const).find((value) => value === parsed.settings?.theme) ?? "auto",
         shortChoice: parsed.settings?.shortChoice !== false,
+        stageSize: (STAGE_SIZES as readonly number[]).includes(Number(parsed.settings?.stageSize))
+          ? Number(parsed.settings?.stageSize)
+          : STAGE_SIZE,
+        difficulty: (["easy", "hard"] as const).find((value) => value === parsed.settings?.difficulty) ?? "mix",
         ...(typeof parsed.settings?.grade === "number" ? { grade: parsed.settings.grade } : {}),
       },
     };
@@ -189,6 +201,11 @@ export function setStudentGrade(grade: number) {
   write({ ...data, settings: { ...data.settings, grade } });
 }
 
+export function setStageOptions(options: { stageSize?: number; difficulty?: StageDifficulty }) {
+  const data = parseProgress(readRaw());
+  write({ ...data, settings: { ...data.settings, ...options } });
+}
+
 export function setShortChoice(shortChoice: boolean) {
   const data = parseProgress(readRaw());
   write({ ...data, settings: { ...data.settings, shortChoice } });
@@ -253,30 +270,46 @@ export function masteryOf(data: ProgressData, standardCode: string) {
 }
 
 // 5문제 중 한 번에 맞힌 수로만 별을 준다(빠르기·반복 횟수와 무관).
-export function starsFor(firstCount: number) {
-  if (firstCount >= 5) return 3;
-  if (firstCount === 4) return 2;
-  if (firstCount === 3) return 1;
+// 한 번에 맞힌 비율로만 별을 준다: 100% ★★★, 80% ★★, 60% ★ (5문제면 5·4·3개).
+export function starsFor(firstCount: number, total = STAGE_SIZE) {
+  const ratio = total > 0 ? firstCount / total : 0;
+  if (ratio >= 1) return 3;
+  if (ratio >= 0.8) return 2;
+  if (ratio >= 0.6) return 1;
   return 0;
 }
 
+export const STAGE_SIZES = [3, 5, 10] as const;
+export type StageDifficulty = "easy" | "mix" | "hard";
+const DIFFICULTY_ORDER = ["기초", "기본", "심화"];
+
 // 오답 노트 문항 → 한 번도 안 푼 문항 → 오래전에 푼 문항 순으로 5개를 고르고, 순서는 섞는다.
+// 난이도는 성취기준마다 문항이 적어(각 0~4개) 거르지 않고 "먼저 뽑는 순서"로만 쓴다.
+// 순서: 오답 노트 → 고른 난이도에 가까운 문항 → 한 번도 안 푼 문항 → 오래전에 푼 문항. 문항이 모자라면 있는 만큼.
 export function pickStageQuestions(
   pool: Question[],
   data: ProgressData,
   random: () => number = Math.random,
   count = STAGE_SIZE,
+  difficulty: StageDifficulty = "mix",
 ) {
   const lastSeen = new Map<string, number>();
   for (const attempt of data.attempts) lastSeen.set(attempt.q, attempt.t);
   const review = new Set(data.review);
-  const rank = (question: Question) => {
-    if (review.has(question.id)) return -1;
-    return lastSeen.get(question.id) ?? 0;
+  const target = difficulty === "easy" ? 0 : difficulty === "hard" ? 2 : -1;
+  const distance = (question: Question) =>
+    target < 0 ? 0 : Math.abs(DIFFICULTY_ORDER.indexOf(question.difficulty) - target);
+  const rank = (question: Question): [number, number, number] => [
+    review.has(question.id) ? 0 : 1,
+    distance(question),
+    lastSeen.get(question.id) ?? 0,
+  ];
+  const compare = (a: Question, b: Question) => {
+    const x = rank(a);
+    const y = rank(b);
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
   };
-  const picked = shuffle(pool, random)
-    .sort((a, b) => rank(a) - rank(b))
-    .slice(0, count);
+  const picked = shuffle(pool, random).sort(compare).slice(0, count);
   return shuffle(picked, random);
 }
 

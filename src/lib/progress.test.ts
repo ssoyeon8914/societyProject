@@ -39,19 +39,23 @@ describe("성장 기록", () => {
     expect(d.review).toEqual([]);
   });
 
-  it("별은 한 번에 맞힌 수로만", () => {
-    expect([0, 1, 2, 3, 4, 5].map(starsFor)).toEqual([0, 0, 0, 1, 2, 3]);
+  it("별은 한 번에 맞힌 비율로만(5문제면 3·4·5개)", () => {
+    expect([0, 1, 2, 3, 4, 5].map((n) => starsFor(n))).toEqual([0, 0, 0, 1, 2, 3]);
+    expect([0, 1, 2, 3].map((n) => starsFor(n, 3))).toEqual([0, 0, 1, 3]);
+    expect([5, 6, 7, 8, 9, 10].map((n) => starsFor(n, 10))).toEqual([0, 1, 1, 2, 2, 3]);
   });
 
   it("깨진 저장값과 예전 기록도 읽는다", () => {
     expect(parseProgress("{broken").attempts).toEqual([]);
     const old = parseProgress(JSON.stringify({ attempts: [], best: { "u|A": 1 }, review: [] }));
     expect(old.exams).toEqual({});
-    expect(old.settings).toEqual({ lockStages: true, theme: "auto", shortChoice: true });
-    expect(parseProgress('{"settings":{"theme":"weird","grade":5,"shortChoice":false}}').settings).toEqual({
+    expect(old.settings).toEqual({ lockStages: true, theme: "auto", shortChoice: true, stageSize: 5, difficulty: "mix" });
+    expect(parseProgress('{"settings":{"theme":"weird","grade":5,"shortChoice":false,"stageSize":7,"difficulty":"hard"}}').settings).toEqual({
       lockStages: true,
       theme: "auto",
       shortChoice: false,
+      stageSize: 5,
+      difficulty: "hard",
       grade: 5,
     });
   });
@@ -78,6 +82,25 @@ describe("스테이지 문항 고르기와 힌트", () => {
     expect(generic.removed).not.toContain(choice.answer);
     const specific = hintFor(choice, wrong, choice.choices!.map((_, i) => `힌트${i}예요.`));
     expect(specific.removed).toEqual([wrong]);
+  });
+
+  it("문제 수는 고른 만큼, 문항이 모자라면 있는 만큼", () => {
+    const d = parseProgress("");
+    expect(pickStageQuestions(pool, d, Math.random, 3)).toHaveLength(3);
+    expect(pickStageQuestions(pool, d, Math.random, 10)).toHaveLength(Math.min(10, pool.length));
+    const small = pool.slice(0, 4);
+    expect(pickStageQuestions(small, d, Math.random, 10)).toHaveLength(4);
+  });
+
+  it("난이도 우선: 쉬운 문제 위주는 기초부터, 어려운 문제 위주는 심화부터", () => {
+    const d = parseProgress("");
+    const level = { 기초: 0, 기본: 1, 심화: 2 } as const;
+    const avg = (qs: typeof pool) => qs.reduce((n, x) => n + level[x.difficulty], 0) / qs.length;
+    const easy = pickStageQuestions(pool, d, Math.random, 3, "easy");
+    const hard = pickStageQuestions(pool, d, Math.random, 3, "hard");
+    const basics = pool.filter((x) => x.difficulty === "기초").length;
+    expect(easy.filter((x) => x.difficulty === "기초")).toHaveLength(Math.min(3, basics));
+    expect(avg(easy)).toBeLessThan(avg(hard));
   });
 
   it("단답 힌트: 정답이 분명하면 글자 힌트", () => {
@@ -119,7 +142,8 @@ describe("단원 평가·잠금·테마", () => {
     d = applyStageClear(d, "u", "B", 1);
     expect(d.best["u|B"]).toBe(2);
     expect(isExamOpen(d, unit)).toBe(true);
-    const off = { ...parseProgress(""), settings: { lockStages: false, theme: "auto" as const, shortChoice: true } };
+    const base = parseProgress("");
+    const off = { ...base, settings: { ...base.settings, lockStages: false } };
     expect(isExamOpen(off, unit)).toBe(true);
     expect(isCleared(parseProgress(JSON.stringify({ best: { "u|A": 1 } })), "u", "A")).toBe(true);
   });

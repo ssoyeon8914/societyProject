@@ -13,6 +13,9 @@ import {
   setLockStages,
   stageKey,
   useProgress,
+  setStageOptions,
+  STAGE_SIZES,
+  type StageDifficulty,
 } from "@/lib/progress";
 import { levelInfo } from "@/lib/growth";
 import { learnHref } from "@/lib/routes";
@@ -178,6 +181,7 @@ export function UnitMap({ unit }: { unit: Unit }) {
               </Link>
             ) : null}
           </Card>
+          <StageOptionsCard />
           <Card className="flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-bold">스테이지 차례대로 열기</p>
@@ -317,6 +321,7 @@ function NodeDetail({
   bestScore?: number;
   resume: { done: number; total: number } | null;
 }) {
+  const stageSize = useProgress().settings.stageSize;
   const lockReason =
     node.kind === "exam" ? "스테이지를 모두 마치면 열려요" : "앞 스테이지를 마치면 열려요";
   const href =
@@ -352,7 +357,7 @@ function NodeDetail({
           {node.open
             ? node.kind === "exam"
               ? "바로 평가지와 같은 방식으로 10문항을 골라요"
-              : `문제 ${node.count}개 중 5문제 · 풀 때마다 다른 문제가 나와요`
+              : `문제 ${node.count}개 중 ${Math.min(stageSize, node.count)}문제 · 풀 때마다 다른 문제가 나와요`
             : lockReason}
         </p>
       </div>
@@ -458,5 +463,59 @@ function ProgressTable({
         })}
       </ol>
     </>
+  );
+}
+
+const DIFFICULTIES: { value: StageDifficulty; label: string }[] = [
+  { value: "easy", label: "쉽게" },
+  { value: "mix", label: "섞어서" },
+  { value: "hard", label: "어렵게" },
+];
+
+// 스테이지 문제 수와 먼저 뽑을 난이도. 문항이 적은 스테이지는 있는 만큼 낸다.
+function StageOptionsCard() {
+  const { stageSize, difficulty } = useProgress().settings;
+  const option = (active: boolean) =>
+    cn(
+      "min-h-10 rounded-[10px] border-[1.5px] px-2 text-[13px] font-bold",
+      active ? "border-stu-pri bg-stu-pri-50 text-stu-pri" : "border-stu-line bg-stu-surf text-stu-sub hover:text-stu-ink",
+    );
+  return (
+    <Card className="flex flex-col gap-3">
+      <p className="text-sm font-bold">스테이지 설정</p>
+      <p className="-mb-1.5 text-xs text-stu-sub">문제 수</p>
+      <div role="radiogroup" aria-label="문제 수" className="grid grid-cols-3 gap-1.5">
+        {STAGE_SIZES.map((size) => (
+          <button
+            key={size}
+            type="button"
+            role="radio"
+            aria-checked={stageSize === size}
+            onClick={() => setStageOptions({ stageSize: size })}
+            className={option(stageSize === size)}
+          >
+            {size}문제
+          </button>
+        ))}
+      </div>
+      <p className="-mb-1.5 text-xs text-stu-sub">난이도</p>
+      <div role="radiogroup" aria-label="난이도" className="grid grid-cols-3 gap-1.5">
+        {DIFFICULTIES.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            role="radio"
+            aria-checked={difficulty === item.value}
+            onClick={() => setStageOptions({ difficulty: item.value })}
+            className={option(difficulty === item.value)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs leading-5 text-stu-sub">
+        문제가 적은 스테이지는 있는 만큼 나와요. 쉽게·어렵게는 그 난이도 문제를 먼저 골라요.
+      </p>
+    </Card>
   );
 }
