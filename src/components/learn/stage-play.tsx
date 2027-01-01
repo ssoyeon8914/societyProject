@@ -6,6 +6,7 @@ import { getQuestionsByUnit } from "@/data/questions";
 import { choiceLabel, typeLabel } from "@/lib/builder";
 import { gradeAnswer } from "@/lib/grading";
 import {
+  forStudent,
   hintFor,
   hintMessage,
   loadProgress,
@@ -133,11 +134,17 @@ function StageRun({
     const previous = loadRun<QuestionState>(run.key);
     if (!previous) return null;
     const pool = getQuestionsByUnit(unit.id);
-    const restored = previous.qids.map((id) => pool.find((question) => question.id === id));
+    const restored = previous.qids.map((id) => {
+      const found = pool.find((question) => question.id === id);
+      return found ? forStudent(found, loadProgress()) : undefined;
+    });
     const complete = restored.every(Boolean) && previous.states.length === restored.length;
     return complete ? { run: previous, questions: restored as Question[] } : null;
   });
-  const [questions] = useState(() => saved?.questions ?? pick());
+  // 3학년 단답은 설정에 따라 보기 고르기로 바꿔 낸다.
+  const [questions] = useState(
+    () => saved?.questions ?? pick().map((question) => forStudent(question, loadProgress())),
+  );
   const [beforeBadges] = useState(() => saved?.run.beforeBadges ?? earnedBadgeIds(loadProgress()));
   const [startMastery] = useState(() =>
     saved ? saved.run.startMastery : info ? masteryOf(loadProgress(), info.code) : null,

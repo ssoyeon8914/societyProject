@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { notify, subscribe } from "@/lib/papers";
 import { scopedKey } from "@/lib/profiles";
+import { asChoiceQuestion } from "@/data/short-choices";
 import type { Question, Unit } from "@/lib/types";
 
 // 학생 성장 기록. 로그인 없이 이 기기의 브라우저에만 저장한다.
@@ -29,8 +30,8 @@ export type ProgressData = {
   exams: Record<string, ExamRecord>;
   // `${unitId}|${standardCode}` → 스테이지를 끝까지 푼 횟수(별 개수와 무관)
   clears: Record<string, number>;
-  // grade: 학생이 고른 학년(처음에는 없음)
-  settings: { lockStages: boolean; theme: ThemeSetting; grade?: number };
+  // grade: 학생이 고른 학년(처음에는 없음), shortChoice: 3학년 단답을 보기에서 고르기(기본 켜짐)
+  settings: { lockStages: boolean; theme: ThemeSetting; grade?: number; shortChoice: boolean };
 };
 
 // 화면 스타일: auto는 학년에 맞게(초등은 el, 중고등은 hs), el은 밝게, hs는 차분하게.
@@ -49,7 +50,7 @@ function emptyData(): ProgressData {
     review: [],
     exams: {},
     clears: {},
-    settings: { lockStages: true, theme: "auto" },
+    settings: { lockStages: true, theme: "auto", shortChoice: true },
   };
 }
 
@@ -75,6 +76,7 @@ export function parseProgress(raw: string): ProgressData {
       settings: {
         lockStages: parsed.settings?.lockStages !== false,
         theme: (["el", "hs"] as const).find((value) => value === parsed.settings?.theme) ?? "auto",
+        shortChoice: parsed.settings?.shortChoice !== false,
         ...(typeof parsed.settings?.grade === "number" ? { grade: parsed.settings.grade } : {}),
       },
     };
@@ -185,6 +187,17 @@ export function recordStageClear(unitId: string, standardCode: string, stars: nu
 export function setStudentGrade(grade: number) {
   const data = parseProgress(readRaw());
   write({ ...data, settings: { ...data.settings, grade } });
+}
+
+export function setShortChoice(shortChoice: boolean) {
+  const data = parseProgress(readRaw());
+  write({ ...data, settings: { ...data.settings, shortChoice } });
+}
+
+// 학생 화면에 낼 모양으로 문항을 바꾼다: 설정이 켜져 있으면 3학년 단답은 보기 고르기.
+export function forStudent(question: Question, data: ProgressData) {
+  if (!data.settings.shortChoice) return question;
+  return asChoiceQuestion(question) ?? question;
 }
 
 export function setTheme(theme: ThemeSetting) {

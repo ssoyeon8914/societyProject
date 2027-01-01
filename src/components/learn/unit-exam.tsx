@@ -12,6 +12,7 @@ import {
 } from "@/lib/builder";
 import { gradeAnswer } from "@/lib/grading";
 import {
+  forStudent,
   loadProgress,
   MASTERED_PERCENT,
   recordExam,
@@ -39,7 +40,12 @@ export function UnitExam({ unit }: { unit: Unit }) {
 function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
   const [questions] = useState(() => {
     const size = getQuestionsByUnit(unit.id).length;
-    return distributePoints(generateBalancedPaper(unit.id, quickPaperCount(size), Math.random));
+    const data = loadProgress();
+    return distributePoints(
+      generateBalancedPaper(unit.id, quickPaperCount(size), Math.random).map((question) =>
+        forStudent(question, data),
+      ),
+    );
   });
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [current, setCurrent] = useState(0);

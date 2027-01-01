@@ -47,10 +47,11 @@ describe("성장 기록", () => {
     expect(parseProgress("{broken").attempts).toEqual([]);
     const old = parseProgress(JSON.stringify({ attempts: [], best: { "u|A": 1 }, review: [] }));
     expect(old.exams).toEqual({});
-    expect(old.settings).toEqual({ lockStages: true, theme: "auto" });
-    expect(parseProgress('{"settings":{"theme":"weird","grade":5}}').settings).toEqual({
+    expect(old.settings).toEqual({ lockStages: true, theme: "auto", shortChoice: true });
+    expect(parseProgress('{"settings":{"theme":"weird","grade":5,"shortChoice":false}}').settings).toEqual({
       lockStages: true,
       theme: "auto",
+      shortChoice: false,
       grade: 5,
     });
   });
@@ -118,7 +119,7 @@ describe("단원 평가·잠금·테마", () => {
     d = applyStageClear(d, "u", "B", 1);
     expect(d.best["u|B"]).toBe(2);
     expect(isExamOpen(d, unit)).toBe(true);
-    const off = { ...parseProgress(""), settings: { lockStages: false, theme: "auto" as const } };
+    const off = { ...parseProgress(""), settings: { lockStages: false, theme: "auto" as const, shortChoice: true } };
     expect(isExamOpen(off, unit)).toBe(true);
     expect(isCleared(parseProgress(JSON.stringify({ best: { "u|A": 1 } })), "u", "A")).toBe(true);
   });

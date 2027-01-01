@@ -18,6 +18,7 @@ import {
   masteryOf,
   resolveLevel,
   saveProgress,
+  setShortChoice,
   setTheme,
   useProgress,
   type ProgressData,
@@ -67,7 +68,12 @@ export function GrowthPage() {
 
   const badges = <BadgesCard progress={progress} />;
   const transfer = <TransferCard />;
-  const style = <ThemeCard setting={progress.settings.theme} />;
+  const style = (
+    <>
+      <ThemeCard setting={progress.settings.theme} />
+      <ShortChoiceCard on={progress.settings.shortChoice} />
+    </>
+  );
 
   return (
     <StudentShell right={<Chip>{`Lv.${level.level}`}</Chip>}>
@@ -168,6 +174,30 @@ export function UnitGrid({ title, grade: fixedGrade }: { title: string; grade?: 
 function unitAverage(progress: ProgressData, unit: Unit) {
   const values = unit.standards.map((standard) => masteryOf(progress, standard.code) ?? 0);
   return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+}
+
+// 3학년 단답을 보기에서 고를지: 한글 입력이 어려운 저학년을 위해 기본은 켜 둔다.
+function ShortChoiceCard({ on }: { on: boolean }) {
+  return (
+    <Card className="flex items-center justify-between gap-3">
+      <div>
+        <h2 className="text-base font-extrabold">단답 문제</h2>
+        <p className="text-xs leading-5 text-stu-sub">
+          3학년 단답을 보기 4개 중에서 골라요. 끄면 답을 직접 써요.
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label="3학년 단답을 보기에서 고르기"
+        onClick={() => setShortChoice(!on)}
+        className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", on ? "bg-stu-pri" : "bg-[#cbd2de]")}
+      >
+        <span className={cn("absolute top-0.5 size-5 rounded-full bg-white transition-[left]", on ? "left-[18px]" : "left-0.5")} />
+      </button>
+    </Card>
+  );
 }
 
 const THEME_OPTIONS: { value: ThemeSetting; label: string; note: string }[] = [
