@@ -84,7 +84,7 @@ export function MasteryRow({ label, value }: { label: string; value: number | nu
   const mastered = value !== null && value >= MASTERED_PERCENT;
   return (
     <div className="flex items-center gap-2.5 text-[13px]">
-      <span className="w-24 shrink-0 truncate text-stu-sub">{label}</span>
+      <span className="w-32 shrink-0 truncate text-stu-sub">{label}</span>
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#eef1f6]">
         <div
           className={cn("h-full rounded-full", mastered ? "bg-stu-ok" : "bg-stu-rev")}

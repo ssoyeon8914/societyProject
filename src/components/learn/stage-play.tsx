@@ -24,6 +24,7 @@ import { useLevel } from "./level";
 import type { Question, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { learnHref } from "@/lib/routes";
+import { standardName } from "@/data/standard-names";
 import {
   btnClass,
   Buddy,
@@ -65,7 +66,7 @@ export function StagePlay({ unit, stage }: { unit: Unit; stage: number }) {
       key={`${stage}-${round}`}
       unit={unit}
       title={`스테이지 ${stage}`}
-      subtitle={`${standard.code} · ${unit.title}`}
+      subtitle={`${standardName(standard.code)} · ${unit.title}`}
       info={{ stage, code: standard.code, text: standard.text }}
       pick={() =>
         pickStageQuestions(
@@ -249,8 +250,8 @@ function StageRun({
           <Card className="mt-auto p-3">
             {info ? (
               <>
-                <p className="text-xs text-stu-sub">성취기준 {info.code}</p>
-                <p className="mt-1 text-[13px] leading-5">{info.text}</p>
+                <p className="text-xs text-stu-sub">이번 스테이지</p>
+                <p className="mt-1 text-[14px] leading-5 font-bold">{standardName(info.code)}</p>
               </>
             ) : (
               <p className="text-[13px] leading-5">
@@ -518,7 +519,7 @@ function StageClear({
       <StuHeader
         backHref={learnHref(unit.id)}
         title={info ? `스테이지 ${info.stage} 완료` : "다시 풀기 완료"}
-        subtitle={info ? `${info.code} · ${unit.title}` : unit.title}
+        subtitle={info ? `${standardName(info.code)} · ${unit.title}` : unit.title}
       />
       <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-3 px-4 py-6">
         <div className="text-center">

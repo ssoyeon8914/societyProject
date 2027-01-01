@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { useLevel } from "./level";
 import { StudentShell } from "./student-shell";
 import { btnClass, Buddy, Card, Chip, MasteryRow, ProgressBar } from "./ui";
+import { standardName } from "@/data/standard-names";
 
 const questionById = new Map(QUESTIONS.map((question) => [question.id, question]));
 
@@ -148,7 +149,7 @@ export function UnitGrid({ title, grade: fixedGrade }: { title: string; grade?: 
                   {unit.standards.map((standard) => (
                     <MasteryRow
                       key={standard.code}
-                      label={standard.code}
+                      label={standardName(standard.code)}
                       value={masteryOf(progress, standard.code)}
                     />
                   ))}

@@ -24,6 +24,7 @@ import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { NewBadgesCard } from "./growth-page";
 import { btnClass, Card, Chip, StuHeader } from "./ui";
+import { standardName } from "@/data/standard-names";
 
 type Graded = { question: Question; answer: string; correct: boolean };
 
@@ -443,7 +444,7 @@ function ExamResult({
                 const ratio = (ok / items.length) * 100;
                 return (
                   <div key={standard.code} className="flex items-center gap-2.5 text-[13px]">
-                    <span className="w-20 shrink-0 text-stu-sub">{standard.code}</span>
+                    <span className="w-32 shrink-0 truncate text-stu-sub">{standardName(standard.code)}</span>
                     <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#eef1f6]">
                       <div
                         className={cn(

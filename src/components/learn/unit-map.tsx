@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ClipboardCheck, Lock, Play, RotateCcw, Sprout } from "lucide-react";
 import { getQuestionsByUnit } from "@/data/questions";
+import { standardName } from "@/data/standard-names";
 import {
   isCleared,
   isExamOpen,
@@ -46,8 +47,9 @@ export function UnitMap({ unit }: { unit: Unit }) {
       key: standard.code,
       kind: "stage" as const,
       number: index + 1,
-      title: `스테이지 ${index + 1}`,
-      detail: standard.text,
+      // 학생에게는 성취기준 코드·원문 대신 짧은 이름을 보여 준다.
+      title: standardName(standard.code),
+      detail: "",
       open: isStageOpen(progress, unit, index),
       cleared: isCleared(progress, unit.id, standard.code),
       stars: progress.best[stageKey(unit.id, standard.code)] ?? 0,
@@ -320,7 +322,7 @@ function NodeDetail({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold text-stu-pri">
-            {node.kind === "exam" ? "단원 평가" : `${node.title} · ${node.key}`}
+            {node.kind === "exam" ? "단원 평가" : `스테이지 ${node.number}`}
           </span>
           {node.kind === "stage" ? <Stars count={node.stars} className="text-sm" /> : null}
           {node.kind === "exam" && bestScore !== undefined ? (
@@ -328,7 +330,7 @@ function NodeDetail({
           ) : null}
           {!node.open ? <Chip tone="gray">잠김</Chip> : null}
         </div>
-        <p className="mt-1 text-[15px] leading-snug font-semibold">{node.detail}</p>
+        <p className="mt-1 text-[15px] leading-snug font-semibold">{node.detail || node.title}</p>
         <p className="mt-1 text-xs text-stu-sub">
           {node.open
             ? node.kind === "exam"
@@ -397,12 +399,12 @@ function ProgressTable({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold text-stu-pri">
-                      {node.kind === "exam" ? "단원 평가" : `${node.number}. ${node.key}`}
+                      {node.kind === "exam" ? "단원 평가" : `스테이지 ${node.number}`}
                     </span>
                     <Chip tone={status.tone}>{status.text}</Chip>
                     {!node.open ? <Chip tone="gray">잠김</Chip> : null}
                   </div>
-                  <p className="mt-1 text-[15px] leading-snug font-semibold">{node.detail}</p>
+                  <p className="mt-1 text-[15px] leading-snug font-semibold">{node.detail || node.title}</p>
                   {node.kind === "stage" ? (
                     <div className="mt-2">
                       <MasteryRow label="숙달도" value={node.mastery} />

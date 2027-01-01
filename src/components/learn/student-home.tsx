@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, LockKeyhole, Play } from "lucide-react";
 import { GRADES } from "@/data/curriculum";
+import { standardName } from "@/data/standard-names";
 import { levelInfo, nextMission, type Mission } from "@/lib/growth";
 import { resolveLevel, setStudentGrade, useProgress } from "@/lib/progress";
 import { learnHref, TEACHER_HOME } from "@/lib/routes";
@@ -126,7 +127,11 @@ function MissionCard({ mission, theme }: { mission: Mission | null; theme: "el" 
         <p className="mt-0.5 text-xl font-black">
           {unit.number}단원 · {what}
         </p>
-        <p className="truncate text-sm text-white/85">{unit.title}</p>
+        <p className="truncate text-sm text-white/85">
+          {mission.kind === "stage" && mission.stage
+            ? `${standardName(unit.standards[mission.stage - 1]?.code ?? "")} · ${unit.title}`
+            : unit.title}
+        </p>
       </div>
       <Link
         href={href}
