@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { Play } from "lucide-react";
+import { ClipboardCheck, Play, RotateCcw } from "lucide-react";
 import { getQuestionsByUnit } from "@/data/questions";
 import { masteryOf, stageKey, useProgress } from "@/lib/progress";
+import { learnHref } from "@/lib/routes";
 import type { Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { btnClass, Card, Chip, MasteryRow, Stars, StuHeader } from "./ui";
 
 export function stageHref(unitId: string, stage?: number) {
-  return stage ? `/unit/${unitId}/learn?stage=${stage}` : `/unit/${unitId}/learn`;
+  return learnHref(unitId, { stage });
 }
 
 export function StageSelect({ unit }: { unit: Unit }) {
@@ -24,7 +25,8 @@ export function StageSelect({ unit }: { unit: Unit }) {
   }));
   // 아직 별을 못 받은 첫 스테이지를 "지금 할 곳"으로 보여 준다.
   const next = stages.find((stage) => stage.stars === 0) ?? stages[0];
-  const reviewCount = progress.review.filter((id) => pool.some((q) => q.id === id)).length;
+  const reviewIds = progress.review.filter((id) => pool.some((q) => q.id === id));
+  const exam = progress.exams[unit.id];
 
   return (
     <>
@@ -88,6 +90,28 @@ export function StageSelect({ unit }: { unit: Unit }) {
               );
             })}
           </ol>
+          <Card className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-stu-pri-50 text-stu-pri">
+                <ClipboardCheck className="size-6" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-stu-pri">단원 평가</span>
+                  {exam ? <Chip tone="ok">{`최고 ${exam.best}점`}</Chip> : null}
+                </div>
+                <p className="mt-0.5 text-[15px] leading-snug font-semibold">
+                  단원 전체에서 문제를 골라 실제 평가처럼 풀어요
+                </p>
+                <p className="mt-1 text-xs text-stu-sub">
+                  힌트 없이 한 번에 풀고 채점해요 · 틀린 문제는 다시 볼 문제로
+                </p>
+              </div>
+            </div>
+            <Link href={learnHref(unit.id, { exam: true })} className={cn(btnClass("secondary"), "sm:w-40")}>
+              {exam ? "다시 평가" : "평가 시작"}
+            </Link>
+          </Card>
         </section>
 
         <aside className="flex flex-col gap-3">
@@ -106,12 +130,23 @@ export function StageSelect({ unit }: { unit: Unit }) {
               최근 10번 풀이의 정답률이에요. 70% 이상이면 초록색이 돼요.
             </p>
           </Card>
-          <Card className="flex items-center justify-between gap-2">
-            <div>
+          <Card>
+            <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-bold">다시 볼 문제</p>
-              <p className="text-xs text-stu-sub">두 번 다 틀린 문제는 다음 스테이지에 먼저 나와요</p>
+              <Chip tone={reviewIds.length > 0 ? "rev" : "gray"}>{`${reviewIds.length}개`}</Chip>
             </div>
-            <Chip tone={reviewCount > 0 ? "rev" : "gray"}>{reviewCount}개</Chip>
+            <p className="mt-1 text-xs leading-5 text-stu-sub">
+              틀린 문제가 모여요. 한 번에 맞히면 빠지고, 스테이지에서도 먼저 나와요.
+            </p>
+            {reviewIds.length > 0 ? (
+              <Link
+                href={learnHref(unit.id, { retry: reviewIds.slice(0, 10) })}
+                className={cn(btnClass("secondary"), "mt-3")}
+              >
+                <RotateCcw className="size-4" />
+                {`다시 볼 문제 ${Math.min(reviewIds.length, 10)}개 풀기`}
+              </Link>
+            ) : null}
           </Card>
           <p className="px-1 text-xs leading-5 text-stu-sub">
             기록은 이 기기의 브라우저에만 저장돼요. 다른 기기에서는 이어지지 않아요.

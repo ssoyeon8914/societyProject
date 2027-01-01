@@ -39,6 +39,8 @@ type QuestionState = {
 
 const EMPTY_STATE: QuestionState = { answers: [], hint: "", removed: [], result: null };
 
+type StageInfo = { stage: number; code: string; text: string };
+
 export function StagePlay({ unit, stage }: { unit: Unit; stage: number }) {
   // "다시 도전"하면 key가 바뀌어 새 문제 5개로 처음부터 시작한다.
   const [round, setRound] = useState(0);
@@ -57,9 +59,35 @@ export function StagePlay({ unit, stage }: { unit: Unit; stage: number }) {
     <StageRun
       key={`${stage}-${round}`}
       unit={unit}
-      stage={stage}
-      standardCode={standard.code}
-      standardText={standard.text}
+      title={`스테이지 ${stage}`}
+      subtitle={`${standard.code} · ${unit.title}`}
+      info={{ stage, code: standard.code, text: standard.text }}
+      pick={() =>
+        pickStageQuestions(
+          getQuestionsByUnit(unit.id).filter((question) => question.standardCode === standard.code),
+          loadProgress(),
+        )
+      }
+      onRetry={() => setRound((value) => value + 1)}
+    />
+  );
+}
+
+// 틀린 문제 다시 풀기: 고른 문항을 같은 대화 방식으로 푼다. 별은 주지 않는다.
+export function ReviewPlay({ unit, ids }: { unit: Unit; ids: string[] }) {
+  const [round, setRound] = useState(0);
+  return (
+    <StageRun
+      key={round}
+      unit={unit}
+      title="틀린 문제 다시 풀기"
+      subtitle={unit.title}
+      pick={() => {
+        const pool = getQuestionsByUnit(unit.id);
+        return ids
+          .map((id) => pool.find((question) => question.id === id))
+          .filter((question): question is Question => Boolean(question));
+      }}
       onRetry={() => setRound((value) => value + 1)}
     />
   );
@@ -67,25 +95,24 @@ export function StagePlay({ unit, stage }: { unit: Unit; stage: number }) {
 
 function StageRun({
   unit,
-  stage,
-  standardCode,
-  standardText,
+  title,
+  subtitle,
+  info,
+  pick,
   onRetry,
 }: {
   unit: Unit;
-  stage: number;
-  standardCode: string;
-  standardText: string;
+  title: string;
+  subtitle: string;
+  info?: StageInfo;
+  pick: () => Question[];
   onRetry: () => void;
 }) {
   // 이 화면은 브라우저에서만 그려지므로(useSearchParams) 저장된 기록을 바로 읽어도 된다.
-  const [questions] = useState(() =>
-    pickStageQuestions(
-      getQuestionsByUnit(unit.id).filter((question) => question.standardCode === standardCode),
-      loadProgress(),
-    ),
+  const [questions] = useState(pick);
+  const [startMastery] = useState(() =>
+    info ? masteryOf(loadProgress(), info.code) : null,
   );
-  const [startMastery] = useState(() => masteryOf(loadProgress(), standardCode));
   const [states, setStates] = useState<QuestionState[]>(() => questions.map(() => EMPTY_STATE));
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -128,7 +155,7 @@ function StageRun({
       return;
     }
     const firstCount = states.filter((item) => item.result === "first").length;
-    recordStageStars(unit.id, standardCode, starsFor(firstCount));
+    if (info) recordStageStars(unit.id, info.code, starsFor(firstCount));
     setFinished(true);
   }
 
@@ -158,7 +185,10 @@ function StageRun({
   if (questions.length === 0) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-sm text-stu-sub">
-        이 스테이지에 문제가 없어요.
+        풀 문제가 없어요.{" "}
+        <Link href={stageHref(unit.id)} className="font-bold text-stu-pri underline">
+          스테이지 목록으로
+        </Link>
       </main>
     );
   }
@@ -167,8 +197,7 @@ function StageRun({
     return (
       <StageClear
         unit={unit}
-        stage={stage}
-        standardCode={standardCode}
+        info={info}
         states={states}
         startMastery={startMastery}
         onRetry={onRetry}
@@ -180,8 +209,8 @@ function StageRun({
     <>
       <StuHeader
         backHref={stageHref(unit.id)}
-        title={`스테이지 ${stage}`}
-        subtitle={`${standardCode} · ${unit.title}`}
+        title={title}
+        subtitle={subtitle}
         right={<Chip>{`${Math.min(index + 1, questions.length)} / ${questions.length}`}</Chip>}
       >
         <div className="mx-auto w-full max-w-[1200px] px-4 pb-3 lg:px-7">
@@ -209,8 +238,16 @@ function StageRun({
             ))}
           </ol>
           <Card className="mt-auto p-3">
-            <p className="text-xs text-stu-sub">성취기준 {standardCode}</p>
-            <p className="mt-1 text-[13px] leading-5">{standardText}</p>
+            {info ? (
+              <>
+                <p className="text-xs text-stu-sub">성취기준 {info.code}</p>
+                <p className="mt-1 text-[13px] leading-5">{info.text}</p>
+              </>
+            ) : (
+              <p className="text-[13px] leading-5">
+                한 번에 맞힌 문제는 다시 볼 문제에서 빠져요.
+              </p>
+            )}
           </Card>
         </aside>
 
@@ -431,15 +468,13 @@ const CLEAR_MESSAGE = ["괜찮아요, 다시 해 볼까요?", "좋아요! 조금
 
 function StageClear({
   unit,
-  stage,
-  standardCode,
+  info,
   states,
   startMastery,
   onRetry,
 }: {
   unit: Unit;
-  stage: number;
-  standardCode: string;
+  info?: StageInfo;
   states: QuestionState[];
   startMastery: number | null;
   onRetry: () => void;
@@ -449,20 +484,28 @@ function StageClear({
   const hint = states.filter((item) => item.result === "hint").length;
   const miss = states.filter((item) => item.result === "miss").length;
   const stars = starsFor(first);
-  const mastery = masteryOf(progress, standardCode);
-  const hasNext = stage < unit.standards.length;
+  const mastery = info ? masteryOf(progress, info.code) : null;
+  const hasNext = info ? info.stage < unit.standards.length : false;
 
   return (
     <>
       <StuHeader
         backHref={stageHref(unit.id)}
-        title={`스테이지 ${stage} 완료`}
-        subtitle={`${standardCode} · ${unit.title}`}
+        title={info ? `스테이지 ${info.stage} 완료` : "다시 풀기 완료"}
+        subtitle={info ? `${info.code} · ${unit.title}` : unit.title}
       />
       <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-3 px-4 py-6">
         <div className="text-center">
-          <Stars count={stars} className="text-5xl" />
-          <p className="mt-2 text-xl font-extrabold">{CLEAR_MESSAGE[stars]}</p>
+          {info ? (
+            <>
+              <Stars count={stars} className="text-5xl" />
+              <p className="mt-2 text-xl font-extrabold">{CLEAR_MESSAGE[stars]}</p>
+            </>
+          ) : (
+            <p className="mt-2 text-xl font-extrabold">
+              {first > 0 ? `${first}문제를 다시 볼 문제에서 뺐어요!` : "한 번 더 해 볼까요?"}
+            </p>
+          )}
         </div>
         <div className="grid grid-cols-3 gap-2">
           {[
@@ -476,25 +519,29 @@ function StageClear({
             </Card>
           ))}
         </div>
-        <Card>
-          <p className="mb-2 text-sm font-bold">숙달도 변화</p>
-          <MasteryRow label={`스테이지 ${stage}`} value={mastery} />
-          <p className="mt-2 text-xs text-stu-sub">
-            {startMastery === null ? "처음 풀었어요" : `${startMastery}%`} → {mastery ?? 0}%
-          </p>
-        </Card>
-        <p className="text-center text-xs text-stu-sub">
-          별은 한 번에 맞힌 문제 수로 정해요 (3개 ★ · 4개 ★★ · 5개 ★★★)
-        </p>
+        {info ? (
+          <>
+            <Card>
+              <p className="mb-2 text-sm font-bold">숙달도 변화</p>
+              <MasteryRow label={`스테이지 ${info.stage}`} value={mastery} />
+              <p className="mt-2 text-xs text-stu-sub">
+                {startMastery === null ? "처음 풀었어요" : `${startMastery}%`} → {mastery ?? 0}%
+              </p>
+            </Card>
+            <p className="text-center text-xs text-stu-sub">
+              별은 한 번에 맞힌 문제 수로 정해요 (3개 ★ · 4개 ★★ · 5개 ★★★)
+            </p>
+          </>
+        ) : null}
         <div className="mt-auto grid gap-2 sm:grid-cols-2">
           <button type="button" className={btnClass("secondary")} onClick={onRetry}>
-            새 문제로 다시 도전
+            {info ? "새 문제로 다시 도전" : "한 번 더 풀기"}
           </button>
           <Link
-            href={hasNext ? stageHref(unit.id, stage + 1) : stageHref(unit.id)}
+            href={info && hasNext ? stageHref(unit.id, info.stage + 1) : stageHref(unit.id)}
             className={btnClass()}
           >
-            {hasNext ? `스테이지 ${stage + 1}로` : "스테이지 목록으로"}
+            {info && hasNext ? `스테이지 ${info.stage + 1}로` : "스테이지 목록으로"}
           </Link>
         </div>
       </main>

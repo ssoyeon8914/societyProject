@@ -23,12 +23,16 @@ export type ProgressData = {
   best: Record<string, number>;
   // 오답 노트: 다시 볼 문항 id
   review: string[];
+  // 단원 평가 점수(100점 만점): 단원 id → 최고·최근 점수
+  exams: Record<string, ExamRecord>;
 };
+
+export type ExamRecord = { best: number; last: number; t: number };
 
 const EMPTY_RAW = "";
 
 function emptyData(): ProgressData {
-  return { v: 1, attempts: [], best: {}, review: [] };
+  return { v: 1, attempts: [], best: {}, review: [], exams: {} };
 }
 
 function readRaw() {
@@ -48,6 +52,7 @@ export function parseProgress(raw: string): ProgressData {
       attempts: Array.isArray(parsed.attempts) ? parsed.attempts : [],
       best: parsed.best && typeof parsed.best === "object" ? parsed.best : {},
       review: Array.isArray(parsed.review) ? parsed.review : [],
+      exams: parsed.exams && typeof parsed.exams === "object" ? parsed.exams : {},
     };
   } catch {
     return emptyData();
@@ -104,6 +109,30 @@ export function recordAttempt(
   result: AttemptResult,
 ) {
   write(applyAttempt(parseProgress(readRaw()), question, result));
+}
+
+// 단원 평가는 힌트가 없으므로 맞으면 "한 번에", 틀리면 "다시 볼 문제"로 한꺼번에 기록한다.
+export function applyExam(
+  data: ProgressData,
+  unitId: string,
+  score: number,
+  results: { question: Pick<Question, "id" | "standardCode">; correct: boolean }[],
+  now = Date.now(),
+): ProgressData {
+  let next = data;
+  for (const { question, correct } of results) {
+    next = applyAttempt(next, question, correct ? "first" : "miss", now);
+  }
+  const best = Math.max(score, data.exams[unitId]?.best ?? 0);
+  return { ...next, exams: { ...next.exams, [unitId]: { best, last: score, t: now } } };
+}
+
+export function recordExam(
+  unitId: string,
+  score: number,
+  results: { question: Pick<Question, "id" | "standardCode">; correct: boolean }[],
+) {
+  write(applyExam(parseProgress(readRaw()), unitId, score, results));
 }
 
 export function recordStageStars(unitId: string, standardCode: string, stars: number) {
