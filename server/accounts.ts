@@ -1,4 +1,5 @@
 // 계정: 관리자는 Secret USERS({"아이디":"해시"})에만, 일반 계정은 KV account:아이디에 둔다.
+import { recordsJson } from "./records";
 import { fail, hashPassword, json, parsed, randomText, readBody, type Env } from "./util";
 
 const ID_RULE = /^[a-z0-9._-]{3,32}$/;
@@ -68,6 +69,15 @@ async function listUsers(env: Env) {
       lastLogin: lastLogin.get(metadata.uid) ?? null,
     })),
   ];
+}
+
+// 관리자가 보는 한 계정의 학습 기록(읽기 전용). 관리자 확인은 api.ts에서 끝났다.
+export async function userRecordsApi(request: Request, env: Env) {
+  if (request.method !== "GET") return fail(405, "쓸 수 없는 방식이에요.");
+  const id = (new URL(request.url).searchParams.get("id") ?? "").trim().toLowerCase();
+  const account = await findAccount(env, id);
+  if (!account) return fail(404, "없는 아이디예요.");
+  return json(200, await recordsJson(env, account.uid, { id }));
 }
 
 // 관리자 확인은 api.ts에서 끝났다.

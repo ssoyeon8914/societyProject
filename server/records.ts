@@ -6,18 +6,23 @@ import { fail, json, parsed, readBody, type Env } from "./util";
 const MAX_BODY = 300_000;
 const MAX_STORED_PROFILES = 40; // 여러 기기에서 따로 만든 별명이 합쳐질 수 있어 화면의 8개보다 넉넉하게
 
+// 한 계정의 별명 목록과 별명별 기록을 한 JSON으로 묶는다.
+// 저장된 기록은 서버가 만든 JSON이므로 다시 풀지 않고 그대로 이어 붙인다(CPU 시간 절약).
+export async function recordsJson(env: Env, uid: string, head: Record<string, unknown>) {
+  const { profiles, deleted } = cleanProfiles(await parsed(env, `profiles:${uid}`));
+  const records = await Promise.all(profiles.map((item) => env.PROGRESS.get(`record:${uid}:${item.id}`)));
+  const joined = profiles.map((item, i) => `${JSON.stringify(item.id)}:${records[i] ?? "null"}`).join(",");
+  const text = JSON.stringify({ ...head, profiles, deleted });
+  return `${text.slice(0, -1)},"records":{${joined}}}`;
+}
+
 export async function syncApi(request: Request, env: Env, account: Account, path: string) {
   const { uid, id, admin } = account;
   const profilesKey = `profiles:${uid}`;
   const recordKey = (profileId: string) => `record:${uid}:${profileId}`;
 
   if (path === "" && request.method === "GET") {
-    const { profiles, deleted } = cleanProfiles(await parsed(env, profilesKey));
-    const records = await Promise.all(profiles.map((item) => env.PROGRESS.get(recordKey(item.id))));
-    // 저장된 기록은 서버가 만든 JSON이므로 다시 풀지 않고 그대로 이어 붙인다(CPU 시간 절약).
-    const joined = profiles.map((item, i) => `${JSON.stringify(item.id)}:${records[i] ?? "null"}`).join(",");
-    const head = JSON.stringify({ account: { uid, id, admin }, profiles, deleted });
-    return json(200, `${head.slice(0, -1)},"records":{${joined}}}`);
+    return json(200, await recordsJson(env, uid, { account: { uid, id, admin } }));
   }
 
   const profileId = path.match(/^\/records\/([^/]+)$/)?.[1];

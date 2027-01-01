@@ -113,3 +113,27 @@ describe("기록 저장", () => {
     expect(await put("p1", { uid: kid.uid, record })).toBe(410);
   });
 });
+
+describe("선생님 기록 보기", () => {
+  it("관리자는 계정의 별명별 기록을 읽을 수 있고, 일반 계정은 못 본다", async () => {
+    const kid = await signIn("kid", await addUser("kid"));
+    await kid.call("/_api/sync/profiles", "PUT", { uid: kid.uid, profiles });
+    await kid.call("/_api/sync/records/p1", "PUT", { uid: kid.uid, record });
+    const { status, data } = await boss.call("/_api/users/records?id=kid");
+    expect(status).toBe(200);
+    expect(data.id).toBe("kid");
+    expect(data.profiles.map((item: { name: string }) => item.name)).toEqual(["별"]);
+    expect(data.records.p1.a).toEqual(record.a);
+    expect(JSON.stringify(data)).not.toContain("pbkdf2");
+    expect((await kid.call("/_api/users/records?id=kid")).status).toBe(403);
+    expect((await boss.call("/_api/users/records?id=none")).status).toBe(404);
+    expect((await boss.request("/_api/users/records?id=kid", { method: "POST" })).status).toBe(405);
+  });
+
+  it("기록이 없는 계정은 빈 목록을 돌려준다", async () => {
+    await addUser("new-kid");
+    const { data } = await boss.call("/_api/users/records?id=new-kid");
+    expect(data.profiles).toEqual([]);
+    expect(data.records).toEqual({});
+  });
+});

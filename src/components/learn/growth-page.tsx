@@ -24,8 +24,9 @@ import {
   type ProgressData,
   type ThemeSetting,
 } from "@/lib/progress";
+import { historyResult, historyUnitLabel, historyWhat, unitAverage } from "@/lib/report";
 import { learnHref } from "@/lib/routes";
-import type { Grade, Unit } from "@/lib/types";
+import type { Grade } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { useLevel } from "./level";
@@ -194,20 +195,13 @@ function RecentCard({ progress }: { progress: ProgressData }) {
       ) : (
         <ul className="flex flex-col divide-y divide-stu-line text-sm">
           {items.map((item) => {
-            const unit = getUnit(item.unitId);
-            const what =
-              item.kind === "exam" ? "단원 평가" : item.kind === "review" ? "틀린 문제 다시 풀기" : `스테이지 ${item.stage}`;
-            const result =
-              item.kind === "exam"
-                ? `${item.score}점 (${item.correct}/${item.total})`
-                : `한 번에 ${item.first}/${item.total}`;
             return (
               <li key={item.t} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
                 <span className="w-20 shrink-0 text-xs text-stu-sub">{when(item.t)}</span>
                 <span className="min-w-0 flex-1 truncate">
-                  {unit ? `${unit.grade}학년 ${unit.number}단원` : item.unitId} · {what}
+                  {historyUnitLabel(item.unitId)} · {historyWhat(item)}
                 </span>
-                <Chip tone={item.kind === "exam" ? "pri" : "gray"}>{result}</Chip>
+                <Chip tone={item.kind === "exam" ? "pri" : "gray"}>{historyResult(item)}</Chip>
               </li>
             );
           })}
@@ -217,10 +211,6 @@ function RecentCard({ progress }: { progress: ProgressData }) {
   );
 }
 
-function unitAverage(progress: ProgressData, unit: Unit) {
-  const values = unit.standards.map((standard) => masteryOf(progress, standard.code) ?? 0);
-  return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
-}
 
 // 3학년 단답을 보기에서 고를지: 한글 입력이 어려운 저학년을 위해 기본은 켜 둔다.
 function ShortChoiceCard({ on }: { on: boolean }) {

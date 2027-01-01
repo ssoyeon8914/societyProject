@@ -1,5 +1,5 @@
 // /_api/* 의 시작점. 화면(정적 파일)은 여기를 거치지 않는다(public/_routes.json).
-import { findAccount, noteLogin, usersApi, type Account } from "./accounts";
+import { findAccount, noteLogin, userRecordsApi, usersApi, type Account } from "./accounts";
 import { syncApi } from "./records";
 import { clearCookie, fail, json, readBody, readSession, sessionCookie, verifyPassword, type Env } from "./util";
 
@@ -42,6 +42,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
 
     let response: Response;
     if (path === "/sync" || path.startsWith("/sync/")) response = await syncApi(request, env, me, path.slice("/sync".length));
+    else if (path === "/users/records") response = me.admin ? await userRecordsApi(request, env) : fail(403, "관리자만 쓸 수 있어요.");
     else if (path === "/users") response = me.admin ? await usersApi(request, env) : fail(403, "관리자만 쓸 수 있어요.");
     else response = fail(404, "없는 주소예요.");
     // 로그인 기간이 절반 넘게 지났으면 늘려 준다.

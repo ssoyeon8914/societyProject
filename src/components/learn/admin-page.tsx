@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useAccount } from "@/lib/account";
 import { callApi } from "@/lib/sync";
 import { cn } from "@/lib/utils";
+import { LearnerReport } from "./learner-report";
 import { StudentShell } from "./student-shell";
 import { btnClass, Card } from "./ui";
 
@@ -22,7 +23,7 @@ export function AdminPage() {
     <StudentShell>
       <main className="mx-auto flex w-full max-w-[640px] flex-col gap-4 px-4 py-5">
         <div className="flex items-center justify-between">
-          <h1 className="text-lg font-extrabold">계정 관리</h1>
+          <h1 className="text-lg font-extrabold">계정 관리 · 학습 기록</h1>
           <Link href="/me" className="text-xs font-bold text-stu-pri">
             ← 나의 성장
           </Link>
@@ -39,6 +40,7 @@ function Users() {
   const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<Issued | null>(null);
   const [confirm, setConfirm] = useState<{ id: string; action: "reset" | "remove" } | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
   const [id, setId] = useState("");
   const [note, setNote] = useState("");
   const [reload, setReload] = useState(0);
@@ -116,6 +118,7 @@ function Users() {
       ) : null}
       <Card>
         <h2 className="text-base font-extrabold">{users ? `계정 ${users.length}개` : "계정을 불러오는 중…"}</h2>
+        <p className="text-xs text-stu-sub">&lsquo;기록&rsquo;을 누르면 그 계정의 별명별 학습 기록(숙달도·단원 평가·최근 기록)을 볼 수 있어요.</p>
         <ul className="mt-1 flex flex-col divide-y divide-stu-line">
           {(users ?? []).map((user) => (
             <li key={user.id} className="flex flex-col gap-2 py-3 last:pb-0">
@@ -130,6 +133,14 @@ function Users() {
                     ].filter(Boolean).join(" · ")}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  aria-expanded={viewing === user.id}
+                  className={cn(btnClass(viewing === user.id ? "primary" : "secondary"), SMALL)}
+                  onClick={() => setViewing(viewing === user.id ? null : user.id)}
+                >
+                  기록
+                </button>
                 {user.admin ? null : (
                   <>
                     <button type="button" className={cn(btnClass("secondary"), SMALL)} onClick={() => setConfirm({ id: user.id, action: "reset" })}>
@@ -141,6 +152,7 @@ function Users() {
                   </>
                 )}
               </div>
+              {viewing === user.id ? <LearnerReport id={user.id} /> : null}
               {confirm?.id === user.id ? (
                 <div className="flex flex-col gap-2 rounded-xl bg-stu-rev-50 p-3 text-xs leading-5">
                   <p>
