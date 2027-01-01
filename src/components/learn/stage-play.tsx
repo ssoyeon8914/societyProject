@@ -17,7 +17,9 @@ import {
   type AttemptResult,
   type ProgressData,
 } from "@/lib/progress";
+import { getChoiceHints } from "@/data/hints";
 import { NewBadgesCard } from "./growth-page";
+import { useLevel } from "./level";
 import type { Question, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { learnHref } from "@/lib/routes";
@@ -122,6 +124,7 @@ function StageRun({
   const [draft, setDraft] = useState("");
   const threadEnd = useRef<HTMLDivElement>(null);
 
+  const level = useLevel();
   const question = questions[index];
   const current = states[index] ?? EMPTY_STATE;
   const doneCount = states.filter((item) => item.result).length;
@@ -141,8 +144,13 @@ function StageRun({
       next = { ...current, answers, result: firstTry ? "first" : "hint" };
     } else if (firstTry && question.type !== "ox") {
       // OX는 남은 답이 하나뿐이라 다시 기회를 주지 않는다.
-      const hint = hintFor(question, answer);
-      next = { ...current, answers, hint: hint.text, removed: hint.removed };
+      const hint = hintFor(question, answer, getChoiceHints(question.id));
+      // 말투: 초등은 다정하게, 중고등은 담백하게.
+      const text =
+        level === "el"
+          ? `아쉬워요! ${hint.body} 한 번 더 ${hint.verb} 볼까요?`
+          : `${hint.body} 다시 ${hint.verb} 보세요.`;
+      next = { ...current, answers, hint: text, removed: hint.removed };
     } else {
       next = { ...current, answers, result: "miss" };
     }
@@ -322,9 +330,11 @@ function BotBubble({
   tone?: "ok" | "rev";
   children: React.ReactNode;
 }) {
+  // 중고등 테마에서는 캐릭터 없이 말풍선만 보여 준다.
+  const level = useLevel();
   return (
     <div className="flex items-start gap-2.5">
-      <Buddy />
+      {level === "el" ? <Buddy /> : null}
       <div
         className={cn(
           "max-w-[86%] rounded-2xl rounded-tl-md border px-3.5 py-2.5 text-[15px] leading-relaxed",
@@ -367,6 +377,7 @@ function ThreadTurn({
 }
 
 function Feedback({ question, result }: { question: Question; result: AttemptResult }) {
+  const level = useLevel();
   if (result === "miss") {
     const answer =
       question.type === "choice" && question.choices
@@ -376,13 +387,24 @@ function Feedback({ question, result }: { question: Question; result: AttemptRes
       <BotBubble tone="rev">
         <b>정답: {answer}</b>
         <span className="mt-1 block">{question.explanation}</span>
-        <span className="mt-1 block text-xs text-stu-sub">다시 볼 문제에 넣어 둘게.</span>
+        <span className="mt-1 block text-xs text-stu-sub">
+          {level === "el" ? "다시 볼 문제에 넣어 둘게요." : "다시 볼 문제에 추가했어요."}
+        </span>
       </BotBubble>
     );
   }
   return (
     <BotBubble tone="ok">
-      <b>{result === "first" ? "딩동댕! 🎉" : "맞았어! 👍"}</b> {question.explanation}
+      <b>
+        {level === "el"
+          ? result === "first"
+            ? "딩동댕! 🎉"
+            : "맞았어요! 👍"
+          : result === "first"
+            ? "정답이에요."
+            : "힌트를 보고 맞혔어요."}
+      </b>{" "}
+      {question.explanation}
     </BotBubble>
   );
 }
@@ -489,6 +511,7 @@ function StageClear({
   const first = states.filter((item) => item.result === "first").length;
   const hint = states.filter((item) => item.result === "hint").length;
   const miss = states.filter((item) => item.result === "miss").length;
+  const level = useLevel();
   const stars = starsFor(first);
   const mastery = info ? masteryOf(progress, info.code) : null;
   const hasNext = info ? info.stage < unit.standards.length : false;
@@ -502,11 +525,15 @@ function StageClear({
       />
       <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-3 px-4 py-6">
         <div className="text-center">
-          {info ? (
+          {info && level === "el" ? (
             <>
               <Stars count={stars} className="text-5xl" />
               <p className="mt-2 text-xl font-extrabold">{CLEAR_MESSAGE[stars]}</p>
             </>
+          ) : info ? (
+            <p className="mt-2 text-xl font-extrabold">
+              5문제 중 {first}문제를 한 번에 맞혔어요
+            </p>
           ) : (
             <p className="mt-2 text-xl font-extrabold">
               {first > 0 ? `${first}문제를 다시 볼 문제에서 뺐어요!` : "한 번 더 해 볼까요?"}
@@ -534,9 +561,11 @@ function StageClear({
                 {startMastery === null ? "처음 풀었어요" : `${startMastery}%`} → {mastery ?? 0}%
               </p>
             </Card>
-            <p className="text-center text-xs text-stu-sub">
-              별은 한 번에 맞힌 문제 수로 정해요 (3개 ★ · 4개 ★★ · 5개 ★★★)
-            </p>
+            {level === "el" ? (
+              <p className="text-center text-xs text-stu-sub">
+                별은 한 번에 맞힌 문제 수로 정해요 (3개 ★ · 4개 ★★ · 5개 ★★★)
+              </p>
+            ) : null}
           </>
         ) : null}
         <NewBadgesCard before={before} />

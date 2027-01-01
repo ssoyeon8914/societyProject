@@ -17,14 +17,18 @@ import {
 import {
   loadProgress,
   masteryOf,
+  resolveLevel,
   saveProgress,
+  setTheme,
   useProgress,
   type ProgressData,
+  type ThemeSetting,
 } from "@/lib/progress";
 import { learnHref } from "@/lib/routes";
-import type { Grade } from "@/lib/types";
+import type { Grade, Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
+import { LevelContext } from "./level";
 import { btnClass, Buddy, Card, Chip, MasteryRow, ProgressBar, StuHeader } from "./ui";
 
 const questionById = new Map(QUESTIONS.map((question) => [question.id, question]));
@@ -42,12 +46,15 @@ export function GrowthPage() {
   const shownGrade = grade ?? recentGrade(progress);
   const level = levelInfo(progress);
   const wide = useMediaQuery("(min-width: 1024px)");
+  const theme = resolveLevel(progress);
 
   const profile = (
     <Card className="flex items-center gap-4">
-      <Buddy size="lg" />
+      {theme === "el" ? <Buddy size="lg" /> : null}
       <div className="min-w-0 flex-1">
-        <p className="text-lg font-extrabold">탐험가 Lv.{level.level}</p>
+        <p className="text-lg font-extrabold">
+          {theme === "el" ? `탐험가 Lv.${level.level}` : `학습 레벨 ${level.level}`}
+        </p>
         <p className="text-xs text-stu-sub">
           숙달한 스테이지 {level.mastered}개 · 다음 레벨까지 {level.toNext}개
         </p>
@@ -89,8 +96,10 @@ export function GrowthPage() {
                   <p className="text-[14px] leading-snug font-bold">
                     {unit.number}. {unit.title}
                   </p>
-                  {started ? (
+                  {started && theme === "el" ? (
                     <Chip tone="pri">{`★ ${stars}/${unit.standards.length * 3}`}</Chip>
+                  ) : started ? (
+                    <Chip tone="pri">{`숙달 ${unitAverage(progress, unit)}%`}</Chip>
                   ) : (
                     <Chip tone="gray">시작 전</Chip>
                   )}
@@ -115,9 +124,11 @@ export function GrowthPage() {
   const review = <ReviewCard progress={progress} />;
   const badges = <BadgesCard progress={progress} />;
   const transfer = <TransferCard />;
+  const style = <ThemeCard setting={progress.settings.theme} />;
 
   return (
-    <>
+    <LevelContext value={theme}>
+    <div className="stu flex min-h-dvh flex-col" data-level={theme}>
       <StuHeader
         backHref="/"
         title="나의 성장"
@@ -129,6 +140,7 @@ export function GrowthPage() {
           <div className="flex flex-col gap-4">
             {profile}
             {badges}
+            {style}
             {transfer}
           </div>
           <div className="flex min-w-0 flex-col gap-4">
@@ -142,10 +154,53 @@ export function GrowthPage() {
           {units}
           {review}
           {badges}
+          {style}
           {transfer}
         </main>
       )}
-    </>
+    </div>
+    </LevelContext>
+  );
+}
+
+function unitAverage(progress: ProgressData, unit: Unit) {
+  const values = unit.standards.map((standard) => masteryOf(progress, standard.code) ?? 0);
+  return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+}
+
+const THEME_OPTIONS: { value: ThemeSetting; label: string; note: string }[] = [
+  { value: "auto", label: "자동", note: "학년에 맞게(초등은 밝게)" },
+  { value: "el", label: "밝게", note: "캐릭터·별·단원 지도" },
+  { value: "hs", label: "차분하게", note: "진도표·숙달도 중심" },
+];
+
+// 화면 스타일: 고학년이 캐릭터·별을 유치하게 느끼면 차분한 화면으로 바꿀 수 있다.
+function ThemeCard({ setting }: { setting: ThemeSetting }) {
+  return (
+    <Card>
+      <h2 className="text-base font-extrabold">화면 스타일</h2>
+      <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="화면 스타일">
+        {THEME_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={setting === option.value}
+            onClick={() => setTheme(option.value)}
+            className={cn(
+              "flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-(--stu-r) border-2 px-1 py-2 text-center",
+              setting === option.value
+                ? "border-stu-pri bg-stu-pri-50 text-stu-pri"
+                : "border-stu-line bg-stu-surf text-stu-ink hover:border-stu-pri",
+            )}
+          >
+            <span className="text-sm font-bold">{option.label}</span>
+            <span className="text-[11px] leading-tight text-stu-sub">{option.note}</span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-stu-sub">이 기기의 모든 학생 화면에 적용돼요.</p>
+    </Card>
   );
 }
 

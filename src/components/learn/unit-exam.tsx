@@ -467,7 +467,7 @@ function ExamResult({
               {wrong.length > 0 ? <Chip tone="rev">+{wrong.length}</Chip> : null}
             </div>
             {wrong.length === 0 ? (
-              <p className="text-sm text-stu-sub">모두 맞았어요! 🎉</p>
+              <p className="text-sm text-stu-sub">모두 맞았어요!</p>
             ) : (
               <ul className="flex flex-col gap-1 text-[13px]">
                 {wrong.map((item) => (

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Lock } from "lucide-react";
-import { isExamOpen, isStageOpen, useProgress } from "@/lib/progress";
+import { isExamOpen, isStageOpen, resolveLevel, useProgress } from "@/lib/progress";
 import { learnHref } from "@/lib/routes";
 import type { Unit } from "@/lib/types";
 import { ReviewPlay, StagePlay } from "./stage-play";
 import { UnitExam } from "./unit-exam";
+import { LevelContext } from "./level";
 import { UnitMap } from "./unit-map";
 import { btnClass, StuHeader } from "./ui";
 
@@ -33,7 +34,14 @@ export function LearnApp({ unit }: { unit: Unit }) {
   } else if (retry.length > 0) {
     screen = <ReviewPlay unit={unit} ids={retry} />;
   }
-  return <div className="stu flex min-h-dvh flex-col">{screen}</div>;
+  const level = resolveLevel(progress, unit.grade);
+  return (
+    <LevelContext value={level}>
+      <div className="stu flex min-h-dvh flex-col" data-level={level}>
+        {screen}
+      </div>
+    </LevelContext>
+  );
 }
 
 // 잠긴 스테이지·평가를 주소로 바로 열었을 때

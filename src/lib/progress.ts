@@ -27,8 +27,12 @@ export type ProgressData = {
   exams: Record<string, ExamRecord>;
   // `${unitId}|${standardCode}` → 스테이지를 끝까지 푼 횟수(별 개수와 무관)
   clears: Record<string, number>;
-  settings: { lockStages: boolean };
+  settings: { lockStages: boolean; theme: ThemeSetting };
 };
+
+// 화면 스타일: auto는 학년에 맞게(초등은 el, 중고등은 hs), el은 밝게, hs는 차분하게.
+export type ThemeSetting = "auto" | "el" | "hs";
+export type Level = "el" | "hs";
 
 export type ExamRecord = { best: number; last: number; t: number };
 
@@ -42,7 +46,7 @@ function emptyData(): ProgressData {
     review: [],
     exams: {},
     clears: {},
-    settings: { lockStages: true },
+    settings: { lockStages: true, theme: "auto" },
   };
 }
 
@@ -65,7 +69,10 @@ export function parseProgress(raw: string): ProgressData {
       review: Array.isArray(parsed.review) ? parsed.review : [],
       exams: parsed.exams && typeof parsed.exams === "object" ? parsed.exams : {},
       clears: parsed.clears && typeof parsed.clears === "object" ? parsed.clears : {},
-      settings: { lockStages: parsed.settings?.lockStages !== false },
+      settings: {
+        lockStages: parsed.settings?.lockStages !== false,
+        theme: (["el", "hs"] as const).find((value) => value === parsed.settings?.theme) ?? "auto",
+      },
     };
   } catch {
     return emptyData();
@@ -171,6 +178,17 @@ export function recordStageClear(unitId: string, standardCode: string, stars: nu
   write(applyStageClear(parseProgress(readRaw()), unitId, standardCode, stars));
 }
 
+export function setTheme(theme: ThemeSetting) {
+  const data = parseProgress(readRaw());
+  write({ ...data, settings: { ...data.settings, theme } });
+}
+
+// 중학교(7학년) 이상 단원이 생기면 자동으로 차분한 테마가 된다.
+export function resolveLevel(data: ProgressData, grade?: number): Level {
+  if (data.settings.theme !== "auto") return data.settings.theme;
+  return (grade ?? 0) >= 7 ? "hs" : "el";
+}
+
 export function setLockStages(lockStages: boolean) {
   const data = parseProgress(readRaw());
   write({ ...data, settings: { ...data.settings, lockStages } });
@@ -249,16 +267,25 @@ function shuffle<T>(items: T[], random: () => number) {
   return copy;
 }
 
-// 힌트 데이터가 아직 없어서, 정답을 드러내지 않는 일반 힌트를 만든다.
-export function hintFor(question: Question, wrongAnswer: string, random: () => number = Math.random) {
+// 처음 틀렸을 때 보여 줄 힌트의 몸통. 말투(앞뒤 문장)는 화면 테마가 붙인다.
+// choiceHints: 오답 보기별 힌트(보기 순서와 같은 배열). 있으면 고른 보기만 지우고 그 힌트를 쓴다.
+export function hintFor(
+  question: Question,
+  wrongAnswer: string,
+  choiceHints?: string[],
+  random: () => number = Math.random,
+) {
   if (question.type === "choice" && question.choices) {
+    const specific = choiceHints?.[Number(wrongAnswer)]?.trim();
+    if (specific) return { body: specific, removed: [wrongAnswer], verb: "골라" as const };
     const others = question.choices
       .map((_, index) => String(index))
       .filter((index) => index !== question.answer && index !== wrongAnswer);
     const extra = others[Math.floor(random() * others.length)];
     return {
-      text: "아쉬워! 고른 보기는 답이 아니야. 답이 아닌 보기를 하나 더 지웠어. 남은 것 중에서 다시 골라 볼래?",
+      body: "고른 보기는 답이 아니에요. 답이 아닌 보기를 하나 더 지웠어요.",
       removed: extra === undefined ? [wrongAnswer] : [wrongAnswer, extra],
+      verb: "골라" as const,
     };
   }
   if (question.type === "short") {
@@ -267,11 +294,12 @@ export function hintFor(question: Question, wrongAnswer: string, random: () => n
     const accepted = question.accepted?.map((item) => item.replace(/\s+/g, "")) ?? [answer];
     const open = answer.length > 6 || !accepted.includes(answer);
     return {
-      text: open
-        ? "아쉬워! 문제에서 묻는 것을 다시 읽고, 배운 내용이나 생활 속 예를 떠올려 한 번 더 써 볼래?"
-        : `아쉬워! 힌트: 정답은 ${answer.length}글자이고 '${answer[0]}'(으)로 시작해. 한 번 더 써 볼래?`,
+      body: open
+        ? "문제에서 묻는 것을 다시 읽고, 배운 내용이나 생활 속 예를 떠올려 보세요."
+        : `힌트: 정답은 ${answer.length}글자이고 '${answer[0]}'(으)로 시작해요.`,
       removed: [],
+      verb: "써" as const,
     };
   }
-  return { text: "", removed: [] };
+  return { body: "", removed: [], verb: "골라" as const };
 }

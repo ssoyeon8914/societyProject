@@ -18,6 +18,7 @@ import { learnHref } from "@/lib/routes";
 import type { Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
+import { useLevel } from "./level";
 import { btnClass, Card, Chip, MasteryRow, Stars, StuHeader } from "./ui";
 
 type MapNode = {
@@ -74,6 +75,11 @@ export function UnitMap({ unit }: { unit: Unit }) {
   const totalStars = nodes.reduce((sum, node) => sum + node.stars, 0);
   const reviewIds = progress.review.filter((id) => pool.some((question) => question.id === id));
   const horizontal = useMediaQuery("(min-width: 1280px)");
+  const level = useLevel();
+  const stageNodes = nodes.filter((node) => node.kind === "stage");
+  const unitMastery = Math.round(
+    stageNodes.reduce((sum, node) => sum + (node.mastery ?? 0), 0) / stageNodes.length,
+  );
 
   return (
     <>
@@ -83,7 +89,11 @@ export function UnitMap({ unit }: { unit: Unit }) {
         subtitle={`${unit.grade}학년 ${unit.semester}학기 · ${unit.number}단원`}
         right={
           <div className="flex items-center gap-1.5">
-            <Chip>{`★ ${totalStars} / ${unit.standards.length * 3}`}</Chip>
+            {level === "el" ? (
+              <Chip>{`★ ${totalStars} / ${unit.standards.length * 3}`}</Chip>
+            ) : (
+              <Chip>{`숙달 ${unitMastery}%`}</Chip>
+            )}
             <Link
               href="/me"
               className="inline-flex items-center gap-1 rounded-full bg-stu-pri px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white hover:bg-stu-pri-d"
@@ -96,26 +106,33 @@ export function UnitMap({ unit }: { unit: Unit }) {
       />
       <main className="mx-auto grid w-full max-w-[1200px] gap-4 px-4 py-5 lg:grid-cols-[1fr_320px] lg:gap-5 lg:px-10 lg:py-6">
         <section className="flex min-w-0 flex-col gap-3">
-          <div>
-            <p className="text-xs text-stu-sub">단원 지도</p>
-            <h1 className="text-xl font-extrabold lg:text-2xl">
-              스테이지를 차례로 풀고 단원 평가에 도전해요
-            </h1>
-          </div>
-          <Card className="overflow-x-auto p-2">
-            <MapPath
-              nodes={nodes}
-              selected={selected.key}
-              suggested={suggested.key}
-              horizontal={horizontal}
-              onPick={setPicked}
-            />
-          </Card>
-          <NodeDetail unit={unit} node={selected} bestScore={exam?.best} />
+          {level === "el" ? (
+            <>
+              <div>
+                <p className="text-xs text-stu-sub">단원 지도</p>
+                <h1 className="text-xl font-extrabold lg:text-2xl">
+                  스테이지를 차례로 풀고 단원 평가에 도전해요
+                </h1>
+              </div>
+              <Card className="overflow-x-auto p-2">
+                <MapPath
+                  nodes={nodes}
+                  selected={selected.key}
+                  suggested={suggested.key}
+                  horizontal={horizontal}
+                  onPick={setPicked}
+                />
+              </Card>
+              <NodeDetail unit={unit} node={selected} bestScore={exam?.best} />
+            </>
+          ) : (
+            <ProgressTable unit={unit} nodes={nodes} suggested={suggested.key} bestScore={exam?.best} />
+          )}
         </section>
 
         <aside className="flex flex-col gap-3">
-          <Card>
+          {/* 중고등 진도표에는 숙달도가 이미 있어서 이 카드는 밝은 테마에서만 보여 준다. */}
+          <Card className={cn(level === "hs" && "hidden")}>
             <p className="mb-2 text-sm font-bold">이 단원 숙달도</p>
             <div className="flex flex-col gap-2">
               {nodes
@@ -332,5 +349,87 @@ function NodeDetail({
         </button>
       )}
     </Card>
+  );
+}
+
+// 중고등 테마: 지도·별 대신 학습 진도표로 보여 준다.
+function ProgressTable({
+  unit,
+  nodes,
+  suggested,
+  bestScore,
+}: {
+  unit: Unit;
+  nodes: MapNode[];
+  suggested: string;
+  bestScore?: number;
+}) {
+  return (
+    <>
+      <div>
+        <p className="text-xs text-stu-sub">학습 진도표</p>
+        <h1 className="text-xl font-extrabold lg:text-2xl">성취기준별로 학습하고 단원 평가로 확인해요</h1>
+      </div>
+      <ol className="flex flex-col gap-3">
+        {nodes.map((node) => {
+          const href =
+            node.kind === "exam"
+              ? learnHref(unit.id, { exam: true })
+              : learnHref(unit.id, { stage: node.number });
+          const status =
+            node.kind === "exam"
+              ? bestScore === undefined
+                ? { tone: "gray" as const, text: "응시 전" }
+                : { tone: "ok" as const, text: `최고 ${bestScore}점` }
+              : node.mastery === null
+                ? { tone: "gray" as const, text: "시작 전" }
+                : node.mastery >= 70
+                  ? { tone: "ok" as const, text: "숙달" }
+                  : { tone: "rev" as const, text: "보완" };
+          return (
+            <li key={node.key}>
+              <Card
+                className={cn(
+                  "flex flex-col gap-3 sm:flex-row sm:items-center",
+                  node.key === suggested && "border-stu-pri",
+                )}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold text-stu-pri">
+                      {node.kind === "exam" ? "단원 평가" : `${node.number}. ${node.key}`}
+                    </span>
+                    <Chip tone={status.tone}>{status.text}</Chip>
+                    {!node.open ? <Chip tone="gray">잠김</Chip> : null}
+                  </div>
+                  <p className="mt-1 text-[15px] leading-snug font-semibold">{node.detail}</p>
+                  {node.kind === "stage" ? (
+                    <div className="mt-2">
+                      <MasteryRow label="숙달도" value={node.mastery} />
+                    </div>
+                  ) : null}
+                </div>
+                {node.open ? (
+                  <Link
+                    href={href}
+                    className={cn(
+                      btnClass(node.key === suggested ? "primary" : "secondary"),
+                      "whitespace-nowrap sm:w-36",
+                    )}
+                  >
+                    {node.kind === "exam" ? "평가 보기" : node.cleared ? "다시 학습" : "학습하기"}
+                  </Link>
+                ) : (
+                  <button type="button" disabled className={cn(btnClass("secondary"), "whitespace-nowrap sm:w-36")}>
+                    <Lock className="size-4" />
+                    잠김
+                  </button>
+                )}
+              </Card>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }
