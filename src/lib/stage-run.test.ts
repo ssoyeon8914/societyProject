@@ -1,0 +1,25 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { installMemoryStorage } from "@/test/memory-storage";
+import { clearRun, loadRun, runKey, runProgress, saveRun } from "@/lib/stage-run";
+
+describe("이어 풀기 저장", () => {
+  beforeEach(() => installMemoryStorage());
+
+  it("스테이지마다 구분하고, 하루 지나면 버리고, 지우면 사라진다", () => {
+    expect(runKey("g4-06", 2)).toBe("g4-06|s2");
+    expect(runKey("g4-06", undefined, ["a", "b"])).toBe("g4-06|ra,b");
+    const now = Date.now();
+    const run = {
+      key: "g4-06|s2", unitId: "g4-06", stage: 2, qids: ["x", "y"],
+      states: [{ result: "first" }, { result: null }], index: 1,
+      startMastery: null, beforeBadges: [], savedAt: now,
+    };
+    saveRun(run);
+    expect(loadRun("g4-06|s2", now)?.index).toBe(1);
+    expect(loadRun("g4-06|s1", now)).toBeNull();
+    expect(loadRun("g4-06|s2", now + 25 * 3600 * 1000)).toBeNull();
+    expect(runProgress(run)).toEqual({ done: 1, total: 2 });
+    clearRun();
+    expect(loadRun("g4-06|s2", now)).toBeNull();
+  });
+});
