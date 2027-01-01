@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { choiceLabel, typeLabel } from "@/lib/builder";
+import { gradeAnswer } from "@/lib/grading";
 import { cn } from "@/lib/utils";
 import type { Question } from "@/lib/types";
 
@@ -210,24 +211,4 @@ function AnswerInput({
       onChange={(event) => onChange(event.target.value)}
     />
   );
-}
-
-function gradeAnswer(question: Question, raw: string) {
-  const value = raw.trim();
-  if (!value) return false;
-  if (question.type === "choice" || question.type === "ox") {
-    return value === question.answer;
-  }
-  const haystack = normalize(value);
-  const needles = [question.answer, ...(question.accepted ?? [])].map(normalize);
-  // 답의 일부만 적은 경우는 인정하지 않는다. 한 글자 핵심어는 그 글자만 적었을 때만 인정한다.
-  return needles.some(
-    (needle) =>
-      needle.length > 0 &&
-      (haystack === needle || (needle.length >= 2 && haystack.includes(needle))),
-  );
-}
-
-function normalize(value: string) {
-  return value.replace(/\s+/g, "").toLowerCase();
 }

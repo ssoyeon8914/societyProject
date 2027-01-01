@@ -1,0 +1,191 @@
+"use client";
+
+import { useMemo, useSyncExternalStore } from "react";
+import { notify, subscribe } from "@/lib/papers";
+import type { Question } from "@/lib/types";
+
+// 학생 성장 기록. 로그인 없이 이 기기의 브라우저에만 저장한다.
+const STORAGE_KEY = "sahoe-progress-v1";
+const MAX_ATTEMPTS = 3000;
+const MASTERY_WINDOW = 10;
+export const STAGE_SIZE = 5;
+export const MASTERED_PERCENT = 70;
+
+// first: 한 번에 맞힘, hint: 힌트 보고 맞힘, miss: 두 번 다 틀림
+export type AttemptResult = "first" | "hint" | "miss";
+
+type Attempt = { q: string; s: string; r: AttemptResult; t: number };
+
+export type ProgressData = {
+  v: 1;
+  attempts: Attempt[];
+  // `${unitId}|${standardCode}` → 가장 많이 받은 별
+  best: Record<string, number>;
+  // 오답 노트: 다시 볼 문항 id
+  review: string[];
+};
+
+const EMPTY_RAW = "";
+
+function emptyData(): ProgressData {
+  return { v: 1, attempts: [], best: {}, review: [] };
+}
+
+function readRaw() {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) ?? EMPTY_RAW;
+  } catch {
+    return EMPTY_RAW;
+  }
+}
+
+export function parseProgress(raw: string): ProgressData {
+  if (!raw) return emptyData();
+  try {
+    const parsed = JSON.parse(raw) as Partial<ProgressData>;
+    return {
+      v: 1,
+      attempts: Array.isArray(parsed.attempts) ? parsed.attempts : [],
+      best: parsed.best && typeof parsed.best === "object" ? parsed.best : {},
+      review: Array.isArray(parsed.review) ? parsed.review : [],
+    };
+  } catch {
+    return emptyData();
+  }
+}
+
+export function loadProgress() {
+  if (typeof window === "undefined") return emptyData();
+  return parseProgress(readRaw());
+}
+
+export function useProgress() {
+  const raw = useSyncExternalStore(subscribe, readRaw, () => EMPTY_RAW);
+  return useMemo(() => parseProgress(raw), [raw]);
+}
+
+function write(data: ProgressData) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    return;
+  }
+  notify();
+}
+
+export function stageKey(unitId: string, standardCode: string) {
+  return `${unitId}|${standardCode}`;
+}
+
+// 한 문항을 풀 때마다 기록한다. 중간에 나가도 푼 만큼은 남는다.
+export function applyAttempt(
+  data: ProgressData,
+  question: Pick<Question, "id" | "standardCode">,
+  result: AttemptResult,
+  now = Date.now(),
+): ProgressData {
+  const attempts = [
+    ...data.attempts,
+    { q: question.id, s: question.standardCode, r: result, t: now },
+  ].slice(-MAX_ATTEMPTS);
+  const rest = data.review.filter((id) => id !== question.id);
+  // 두 번 다 틀리면 오답 노트에 넣고, 한 번에 맞히면 뺀다. 힌트로 맞히면 그대로 둔다.
+  const review =
+    result === "miss"
+      ? [...rest, question.id]
+      : result === "first"
+        ? rest
+        : data.review;
+  return { ...data, attempts, review };
+}
+
+export function recordAttempt(
+  question: Pick<Question, "id" | "standardCode">,
+  result: AttemptResult,
+) {
+  write(applyAttempt(parseProgress(readRaw()), question, result));
+}
+
+export function recordStageStars(unitId: string, standardCode: string, stars: number) {
+  const data = parseProgress(readRaw());
+  const key = stageKey(unitId, standardCode);
+  if ((data.best[key] ?? 0) >= stars) return;
+  write({ ...data, best: { ...data.best, [key]: stars } });
+}
+
+// 성취기준별 최근 10번 풀이의 정답률. 힌트로 맞히면 절반만 인정한다. 푼 적이 없으면 null.
+export function masteryOf(data: ProgressData, standardCode: string) {
+  const recent = data.attempts
+    .filter((attempt) => attempt.s === standardCode)
+    .slice(-MASTERY_WINDOW);
+  if (recent.length === 0) return null;
+  const score = recent.reduce(
+    (sum, attempt) => sum + (attempt.r === "first" ? 1 : attempt.r === "hint" ? 0.5 : 0),
+    0,
+  );
+  return Math.round((score / recent.length) * 100);
+}
+
+// 5문제 중 한 번에 맞힌 수로만 별을 준다(빠르기·반복 횟수와 무관).
+export function starsFor(firstCount: number) {
+  if (firstCount >= 5) return 3;
+  if (firstCount === 4) return 2;
+  if (firstCount === 3) return 1;
+  return 0;
+}
+
+// 오답 노트 문항 → 한 번도 안 푼 문항 → 오래전에 푼 문항 순으로 5개를 고르고, 순서는 섞는다.
+export function pickStageQuestions(
+  pool: Question[],
+  data: ProgressData,
+  random: () => number = Math.random,
+  count = STAGE_SIZE,
+) {
+  const lastSeen = new Map<string, number>();
+  for (const attempt of data.attempts) lastSeen.set(attempt.q, attempt.t);
+  const review = new Set(data.review);
+  const rank = (question: Question) => {
+    if (review.has(question.id)) return -1;
+    return lastSeen.get(question.id) ?? 0;
+  };
+  const picked = shuffle(pool, random)
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, count);
+  return shuffle(picked, random);
+}
+
+function shuffle<T>(items: T[], random: () => number) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// 힌트 데이터가 아직 없어서, 정답을 드러내지 않는 일반 힌트를 만든다.
+export function hintFor(question: Question, wrongAnswer: string, random: () => number = Math.random) {
+  if (question.type === "choice" && question.choices) {
+    const others = question.choices
+      .map((_, index) => String(index))
+      .filter((index) => index !== question.answer && index !== wrongAnswer);
+    const extra = others[Math.floor(random() * others.length)];
+    return {
+      text: "아쉬워! 고른 보기는 답이 아니야. 답이 아닌 보기를 하나 더 지웠어. 남은 것 중에서 다시 골라 볼래?",
+      removed: extra === undefined ? [wrongAnswer] : [wrongAnswer, extra],
+    };
+  }
+  if (question.type === "short") {
+    const answer = question.answer.replace(/\s+/g, "");
+    // 답이 문장이거나, 인정 답안이 정답 대신 핵심어만 모아 둔 열린 문항이면 글자 힌트가 오히려 헷갈린다.
+    const accepted = question.accepted?.map((item) => item.replace(/\s+/g, "")) ?? [answer];
+    const open = answer.length > 6 || !accepted.includes(answer);
+    return {
+      text: open
+        ? "아쉬워! 문제에서 묻는 것을 다시 읽고, 배운 내용이나 생활 속 예를 떠올려 한 번 더 써 볼래?"
+        : `아쉬워! 힌트: 정답은 ${answer.length}글자이고 '${answer[0]}'(으)로 시작해. 한 번 더 써 볼래?`,
+      removed: [],
+    };
+  }
+  return { text: "", removed: [] };
+}

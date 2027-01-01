@@ -1,0 +1,503 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { getQuestionsByUnit } from "@/data/questions";
+import { choiceLabel, typeLabel } from "@/lib/builder";
+import { gradeAnswer } from "@/lib/grading";
+import {
+  hintFor,
+  loadProgress,
+  masteryOf,
+  pickStageQuestions,
+  recordAttempt,
+  recordStageStars,
+  starsFor,
+  useProgress,
+  type AttemptResult,
+} from "@/lib/progress";
+import type { Question, Unit } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { stageHref } from "./stage-select";
+import {
+  btnClass,
+  Buddy,
+  Card,
+  Chip,
+  MasteryRow,
+  ProgressBar,
+  Stars,
+  StuHeader,
+} from "./ui";
+
+type QuestionState = {
+  answers: string[];
+  hint: string;
+  removed: string[];
+  result: AttemptResult | null;
+};
+
+const EMPTY_STATE: QuestionState = { answers: [], hint: "", removed: [], result: null };
+
+export function StagePlay({ unit, stage }: { unit: Unit; stage: number }) {
+  // "다시 도전"하면 key가 바뀌어 새 문제 5개로 처음부터 시작한다.
+  const [round, setRound] = useState(0);
+  const standard = unit.standards[stage - 1];
+  if (!standard) {
+    return (
+      <main className="mx-auto max-w-xl px-4 py-16 text-sm text-stu-sub">
+        스테이지를 찾지 못했어요.{" "}
+        <Link href={stageHref(unit.id)} className="font-bold text-stu-pri underline">
+          스테이지 목록으로
+        </Link>
+      </main>
+    );
+  }
+  return (
+    <StageRun
+      key={`${stage}-${round}`}
+      unit={unit}
+      stage={stage}
+      standardCode={standard.code}
+      standardText={standard.text}
+      onRetry={() => setRound((value) => value + 1)}
+    />
+  );
+}
+
+function StageRun({
+  unit,
+  stage,
+  standardCode,
+  standardText,
+  onRetry,
+}: {
+  unit: Unit;
+  stage: number;
+  standardCode: string;
+  standardText: string;
+  onRetry: () => void;
+}) {
+  // 이 화면은 브라우저에서만 그려지므로(useSearchParams) 저장된 기록을 바로 읽어도 된다.
+  const [questions] = useState(() =>
+    pickStageQuestions(
+      getQuestionsByUnit(unit.id).filter((question) => question.standardCode === standardCode),
+      loadProgress(),
+    ),
+  );
+  const [startMastery] = useState(() => masteryOf(loadProgress(), standardCode));
+  const [states, setStates] = useState<QuestionState[]>(() => questions.map(() => EMPTY_STATE));
+  const [index, setIndex] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const [draft, setDraft] = useState("");
+  const threadEnd = useRef<HTMLDivElement>(null);
+
+  const question = questions[index];
+  const current = states[index] ?? EMPTY_STATE;
+  const doneCount = states.filter((item) => item.result).length;
+  const isLast = index === questions.length - 1;
+
+  useEffect(() => {
+    threadEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [index, current.answers.length, current.result]);
+
+  function submit(answer: string) {
+    if (!question || current.result || !answer.trim()) return;
+    const correct = gradeAnswer(question, answer);
+    const firstTry = current.answers.length === 0;
+    const answers = [...current.answers, answer];
+    let next: QuestionState;
+    if (correct) {
+      next = { ...current, answers, result: firstTry ? "first" : "hint" };
+    } else if (firstTry && question.type !== "ox") {
+      // OX는 남은 답이 하나뿐이라 다시 기회를 주지 않는다.
+      const hint = hintFor(question, answer);
+      next = { ...current, answers, hint: hint.text, removed: hint.removed };
+    } else {
+      next = { ...current, answers, result: "miss" };
+    }
+    setStates((all) => all.map((item, i) => (i === index ? next : item)));
+    setDraft("");
+    if (next.result) recordAttempt(question, next.result);
+  }
+
+  function goNext() {
+    if (!current.result) return;
+    if (!isLast) {
+      setIndex(index + 1);
+      return;
+    }
+    const firstCount = states.filter((item) => item.result === "first").length;
+    recordStageStars(unit.id, standardCode, starsFor(firstCount));
+    setFinished(true);
+  }
+
+  // PC 키보드: 1~4 보기, O/X, Enter 다음 문제. 입력 칸·버튼에 있을 때는 그 요소가 처리한다.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement;
+      if (target.closest("input, textarea, button, a")) return;
+      if (finished || !question) return;
+      if (current.result) {
+        if (event.key === "Enter") goNext();
+        return;
+      }
+      if (question.type === "choice" && /^[1-4]$/.test(event.key)) {
+        const value = String(Number(event.key) - 1);
+        if (!current.removed.includes(value) && !current.answers.includes(value)) submit(value);
+      }
+      if (question.type === "ox") {
+        const key = event.key.toUpperCase();
+        if (key === "O" || key === "X") submit(key);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  if (questions.length === 0) {
+    return (
+      <main className="mx-auto max-w-xl px-4 py-16 text-sm text-stu-sub">
+        이 스테이지에 문제가 없어요.
+      </main>
+    );
+  }
+
+  if (finished) {
+    return (
+      <StageClear
+        unit={unit}
+        stage={stage}
+        standardCode={standardCode}
+        states={states}
+        startMastery={startMastery}
+        onRetry={onRetry}
+      />
+    );
+  }
+
+  return (
+    <>
+      <StuHeader
+        backHref={stageHref(unit.id)}
+        title={`스테이지 ${stage}`}
+        subtitle={`${standardCode} · ${unit.title}`}
+        right={<Chip>{`${Math.min(index + 1, questions.length)} / ${questions.length}`}</Chip>}
+      >
+        <div className="mx-auto w-full max-w-[1200px] px-4 pb-3 lg:px-7">
+          <ProgressBar value={(doneCount / questions.length) * 100} />
+        </div>
+      </StuHeader>
+
+      <div className="mx-auto grid w-full max-w-[1200px] flex-1 lg:grid-cols-[280px_1fr]">
+        <aside className="hidden flex-col gap-3 border-r border-stu-line bg-stu-surf p-5 lg:flex">
+          <p className="text-xs text-stu-sub">이 스테이지 문제</p>
+          <ol className="flex flex-col gap-2 text-sm">
+            {questions.map((item, i) => (
+              <li key={item.id} className="flex items-center justify-between gap-2">
+                <span
+                  className={cn(
+                    "truncate",
+                    i === index && "font-extrabold text-stu-pri",
+                    i > index && "text-stu-sub",
+                  )}
+                >
+                  {i + 1}. {i <= index ? typeLabel(item.type) : "───"}
+                </span>
+                <ResultChip result={states[i]?.result ?? null} active={i === index} />
+              </li>
+            ))}
+          </ol>
+          <Card className="mt-auto p-3">
+            <p className="text-xs text-stu-sub">성취기준 {standardCode}</p>
+            <p className="mt-1 text-[13px] leading-5">{standardText}</p>
+          </Card>
+        </aside>
+
+        <div className="flex min-w-0 flex-col">
+          <div className="flex-1 px-4 py-5">
+            <div className="mx-auto flex w-full max-w-[620px] flex-col gap-3">
+              <BotBubble>
+                <span className="text-xs text-stu-sub">
+                  {index + 1}번째 문제 · {typeLabel(question.type)}
+                </span>
+                {question.stimulus ? (
+                  <pre className="my-2 rounded-xl border border-dashed border-stu-line bg-stu-bg p-3 font-sans text-[14px] leading-6 whitespace-pre-wrap">
+                    {question.stimulus}
+                  </pre>
+                ) : null}
+                <p className="text-[17px] leading-relaxed font-bold">{question.stem}</p>
+              </BotBubble>
+
+              {current.answers.map((answer, i) => (
+                <ThreadTurn
+                  key={i}
+                  question={question}
+                  answer={answer}
+                  hint={i === 0 ? current.hint : ""}
+                />
+              ))}
+
+              {current.result ? <Feedback question={question} result={current.result} /> : null}
+              <div ref={threadEnd} />
+            </div>
+          </div>
+
+          <div className="sticky bottom-0 border-t border-stu-line bg-stu-surf px-4 py-3">
+            <div className="mx-auto w-full max-w-[620px]">
+              {current.result ? (
+                <button type="button" className={btnClass()} onClick={goNext}>
+                  {isLast ? "결과 보기" : "다음 문제"}
+                </button>
+              ) : (
+                <AnswerPad
+                  question={question}
+                  removed={[...current.removed, ...current.answers]}
+                  draft={draft}
+                  onDraft={setDraft}
+                  onSubmit={submit}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ResultChip({ result, active }: { result: AttemptResult | null; active: boolean }) {
+  if (result === "first") return <Chip tone="ok">한 번에</Chip>;
+  if (result === "hint") return <Chip>힌트 보고</Chip>;
+  if (result === "miss") return <Chip tone="rev">다시 볼 문제</Chip>;
+  if (active) return <Chip>푸는 중</Chip>;
+  return null;
+}
+
+function BotBubble({
+  tone,
+  children,
+}: {
+  tone?: "ok" | "rev";
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-2.5">
+      <Buddy />
+      <div
+        className={cn(
+          "max-w-[86%] rounded-2xl rounded-tl-md border px-3.5 py-2.5 text-[15px] leading-relaxed",
+          tone === "ok" && "border-[#bfe6cc] bg-stu-ok-50",
+          tone === "rev" && "border-[#fbd5b5] bg-stu-rev-50",
+          !tone && "border-stu-line bg-stu-surf",
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function answerText(question: Question, answer: string) {
+  if (question.type === "choice" && question.choices) {
+    return question.choices[Number(answer)] ?? answer;
+  }
+  return answer;
+}
+
+function ThreadTurn({
+  question,
+  answer,
+  hint,
+}: {
+  question: Question;
+  answer: string;
+  hint: string;
+}) {
+  // 힌트는 처음 틀렸을 때만 생기므로 첫 답 바로 아래에 보여 준다.
+  return (
+    <>
+      <p className="max-w-[86%] self-end rounded-2xl rounded-tr-md bg-stu-pri px-3.5 py-2.5 text-[15px] font-bold text-white">
+        {answerText(question, answer)}
+      </p>
+      {hint ? <BotBubble tone="rev">{hint}</BotBubble> : null}
+    </>
+  );
+}
+
+function Feedback({ question, result }: { question: Question; result: AttemptResult }) {
+  if (result === "miss") {
+    const answer =
+      question.type === "choice" && question.choices
+        ? `${choiceLabel(Number(question.answer))} ${question.choices[Number(question.answer)]}`
+        : question.answer;
+    return (
+      <BotBubble tone="rev">
+        <b>정답: {answer}</b>
+        <span className="mt-1 block">{question.explanation}</span>
+        <span className="mt-1 block text-xs text-stu-sub">다시 볼 문제에 넣어 둘게.</span>
+      </BotBubble>
+    );
+  }
+  return (
+    <BotBubble tone="ok">
+      <b>{result === "first" ? "딩동댕! 🎉" : "맞았어! 👍"}</b> {question.explanation}
+    </BotBubble>
+  );
+}
+
+function AnswerPad({
+  question,
+  removed,
+  draft,
+  onDraft,
+  onSubmit,
+}: {
+  question: Question;
+  removed: string[];
+  draft: string;
+  onDraft: (value: string) => void;
+  onSubmit: (answer: string) => void;
+}) {
+  if (question.type === "choice" && question.choices) {
+    const short = question.choices.every((choice) => choice.length <= 12);
+    return (
+      <div className={cn("grid gap-2", short ? "grid-cols-2" : "grid-cols-1")}>
+        {question.choices.map((choice, i) => {
+          const value = String(i);
+          const off = removed.includes(value);
+          return (
+            <button
+              key={choice}
+              type="button"
+              disabled={off}
+              onClick={() => onSubmit(value)}
+              className={cn(
+                "flex min-h-12 items-center gap-2.5 rounded-(--stu-r) border-2 border-stu-line bg-stu-surf px-3 py-2 text-left text-[15px] font-semibold hover:border-stu-pri hover:bg-stu-pri-50",
+                off && "pointer-events-none opacity-35 line-through",
+              )}
+            >
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#f1f3f7] text-[13px] font-bold text-stu-sub">
+                {i + 1}
+              </span>
+              {choice}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+  if (question.type === "ox") {
+    return (
+      <div className="grid grid-cols-2 gap-2">
+        {(["O", "X"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => onSubmit(value)}
+            className="min-h-14 rounded-(--stu-r) border-2 border-stu-line bg-stu-surf text-2xl font-black hover:border-stu-pri hover:bg-stu-pri-50"
+          >
+            {value === "O" ? "○" : "✕"}
+            <span className="sr-only">{value === "O" ? "맞다" : "아니다"}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <form
+      className="flex gap-2"
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        onSubmit(draft);
+      }}
+    >
+      <input
+        value={draft}
+        onChange={(event) => onDraft(event.target.value)}
+        placeholder="답을 써 주세요"
+        aria-label="답"
+        autoFocus
+        className="min-h-12 min-w-0 flex-1 rounded-(--stu-r) border-2 border-stu-line bg-stu-surf px-3.5 text-base outline-none focus:border-stu-pri"
+      />
+      <button type="submit" disabled={!draft.trim()} className={cn(btnClass(), "w-24 shrink-0")}>
+        보내기
+      </button>
+    </form>
+  );
+}
+
+const CLEAR_MESSAGE = ["괜찮아요, 다시 해 볼까요?", "좋아요! 조금만 더!", "잘했어요!", "완벽해요!"];
+
+function StageClear({
+  unit,
+  stage,
+  standardCode,
+  states,
+  startMastery,
+  onRetry,
+}: {
+  unit: Unit;
+  stage: number;
+  standardCode: string;
+  states: QuestionState[];
+  startMastery: number | null;
+  onRetry: () => void;
+}) {
+  const progress = useProgress();
+  const first = states.filter((item) => item.result === "first").length;
+  const hint = states.filter((item) => item.result === "hint").length;
+  const miss = states.filter((item) => item.result === "miss").length;
+  const stars = starsFor(first);
+  const mastery = masteryOf(progress, standardCode);
+  const hasNext = stage < unit.standards.length;
+
+  return (
+    <>
+      <StuHeader
+        backHref={stageHref(unit.id)}
+        title={`스테이지 ${stage} 완료`}
+        subtitle={`${standardCode} · ${unit.title}`}
+      />
+      <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-3 px-4 py-6">
+        <div className="text-center">
+          <Stars count={stars} className="text-5xl" />
+          <p className="mt-2 text-xl font-extrabold">{CLEAR_MESSAGE[stars]}</p>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            ["한 번에", first],
+            ["힌트 보고", hint],
+            ["다시 볼 문제", miss],
+          ].map(([label, value]) => (
+            <Card key={label} className="p-2.5 text-center">
+              <p className="text-2xl font-black">{value}</p>
+              <p className="text-xs text-stu-sub">{label}</p>
+            </Card>
+          ))}
+        </div>
+        <Card>
+          <p className="mb-2 text-sm font-bold">숙달도 변화</p>
+          <MasteryRow label={`스테이지 ${stage}`} value={mastery} />
+          <p className="mt-2 text-xs text-stu-sub">
+            {startMastery === null ? "처음 풀었어요" : `${startMastery}%`} → {mastery ?? 0}%
+          </p>
+        </Card>
+        <p className="text-center text-xs text-stu-sub">
+          별은 한 번에 맞힌 문제 수로 정해요 (3개 ★ · 4개 ★★ · 5개 ★★★)
+        </p>
+        <div className="mt-auto grid gap-2 sm:grid-cols-2">
+          <button type="button" className={btnClass("secondary")} onClick={onRetry}>
+            새 문제로 다시 도전
+          </button>
+          <Link
+            href={hasNext ? stageHref(unit.id, stage + 1) : stageHref(unit.id)}
+            className={btnClass()}
+          >
+            {hasNext ? `스테이지 ${stage + 1}로` : "스테이지 목록으로"}
+          </Link>
+        </div>
+      </main>
+    </>
+  );
+}
