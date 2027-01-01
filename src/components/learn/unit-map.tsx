@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ClipboardCheck, Lock, Play, RotateCcw } from "lucide-react";
+import { ClipboardCheck, Lock, Play, RotateCcw, Sprout } from "lucide-react";
 import { getQuestionsByUnit } from "@/data/questions";
 import {
   isCleared,
@@ -13,6 +13,7 @@ import {
   stageKey,
   useProgress,
 } from "@/lib/progress";
+import { levelInfo } from "@/lib/growth";
 import { learnHref } from "@/lib/routes";
 import type { Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -80,7 +81,18 @@ export function UnitMap({ unit }: { unit: Unit }) {
         backHref={`/unit/${unit.id}`}
         title={unit.title}
         subtitle={`${unit.grade}학년 ${unit.semester}학기 · ${unit.number}단원`}
-        right={<Chip>{`★ ${totalStars} / ${unit.standards.length * 3}`}</Chip>}
+        right={
+          <div className="flex items-center gap-1.5">
+            <Chip>{`★ ${totalStars} / ${unit.standards.length * 3}`}</Chip>
+            <Link
+              href="/me"
+              className="inline-flex items-center gap-1 rounded-full bg-stu-pri px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white hover:bg-stu-pri-d"
+            >
+              <Sprout className="size-3.5" />
+              {`Lv.${levelInfo(progress).level}`}
+            </Link>
+          </div>
+        }
       />
       <main className="mx-auto grid w-full max-w-[1200px] gap-4 px-4 py-5 lg:grid-cols-[1fr_320px] lg:gap-5 lg:px-10 lg:py-6">
         <section className="flex min-w-0 flex-col gap-3">

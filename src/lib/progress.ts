@@ -91,6 +91,11 @@ function write(data: ProgressData) {
   notify();
 }
 
+// 기록 코드로 합친 기록을 저장할 때 쓴다.
+export function saveProgress(data: ProgressData) {
+  write(data);
+}
+
 export function stageKey(unitId: string, standardCode: string) {
   return `${unitId}|${standardCode}`;
 }

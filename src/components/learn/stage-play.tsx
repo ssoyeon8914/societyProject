@@ -15,7 +15,9 @@ import {
   starsFor,
   useProgress,
   type AttemptResult,
+  type ProgressData,
 } from "@/lib/progress";
+import { NewBadgesCard } from "./growth-page";
 import type { Question, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { learnHref } from "@/lib/routes";
@@ -110,6 +112,7 @@ function StageRun({
 }) {
   // 이 화면은 브라우저에서만 그려지므로(useSearchParams) 저장된 기록을 바로 읽어도 된다.
   const [questions] = useState(pick);
+  const [startData] = useState(loadProgress);
   const [startMastery] = useState(() =>
     info ? masteryOf(loadProgress(), info.code) : null,
   );
@@ -198,6 +201,7 @@ function StageRun({
       <StageClear
         unit={unit}
         info={info}
+        before={startData}
         states={states}
         startMastery={startMastery}
         onRetry={onRetry}
@@ -469,12 +473,14 @@ const CLEAR_MESSAGE = ["괜찮아요, 다시 해 볼까요?", "좋아요! 조금
 function StageClear({
   unit,
   info,
+  before,
   states,
   startMastery,
   onRetry,
 }: {
   unit: Unit;
   info?: StageInfo;
+  before: ProgressData;
   states: QuestionState[];
   startMastery: number | null;
   onRetry: () => void;
@@ -533,6 +539,7 @@ function StageClear({
             </p>
           </>
         ) : null}
+        <NewBadgesCard before={before} />
         <div className="mt-auto grid gap-2 sm:grid-cols-2">
           <button type="button" className={btnClass("secondary")} onClick={onRetry}>
             {info ? "새 문제로 다시 도전" : "한 번 더 풀기"}

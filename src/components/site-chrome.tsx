@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpenCheck, FolderOpen } from "lucide-react";
+import { BookOpenCheck, FolderOpen, Sprout } from "lucide-react";
 
 export function SiteHeader() {
   return (
@@ -19,6 +19,13 @@ export function SiteHeader() {
           </span>
         </Link>
         <nav className="flex items-center gap-1 text-sm">
+          <Link
+            href="/me"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <Sprout className="size-4" />
+            나의 성장
+          </Link>
           <Link
             href="/saved"
             className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground"

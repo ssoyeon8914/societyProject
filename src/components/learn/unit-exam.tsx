@@ -11,11 +11,18 @@ import {
   typeLabel,
 } from "@/lib/builder";
 import { gradeAnswer } from "@/lib/grading";
-import { MASTERED_PERCENT, recordExam, useProgress } from "@/lib/progress";
+import {
+  loadProgress,
+  MASTERED_PERCENT,
+  recordExam,
+  useProgress,
+  type ProgressData,
+} from "@/lib/progress";
 import { learnHref } from "@/lib/routes";
 import type { Question, Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
+import { NewBadgesCard } from "./growth-page";
 import { btnClass, Card, Chip, StuHeader } from "./ui";
 
 type Graded = { question: Question; answer: string; correct: boolean };
@@ -33,7 +40,11 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
   });
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [current, setCurrent] = useState(0);
-  const [graded, setGraded] = useState<{ results: Graded[]; score: number } | null>(null);
+  const [graded, setGraded] = useState<{
+    results: Graded[];
+    score: number;
+    before: ProgressData;
+  } | null>(null);
   // 휴대폰은 한 문제씩, 태블릿·PC는 종이 평가지처럼 이어서. 1024px부터 옆 패널.
   const wide = useMediaQuery("(min-width: 768px)");
   const side = useMediaQuery("(min-width: 1024px)");
@@ -61,8 +72,9 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
       return { question, answer, correct: gradeAnswer(question, answer) };
     });
     const score = results.reduce((sum, item) => sum + (item.correct ? item.question.points : 0), 0);
+    const before = loadProgress();
     recordExam(unit.id, score, results);
-    setGraded({ results, score });
+    setGraded({ results, score, before });
     window.scrollTo({ top: 0 });
   }
 
@@ -370,11 +382,13 @@ function ExamResult({
   unit,
   results,
   score,
+  before,
   onRetry,
 }: {
   unit: Unit;
   results: Graded[];
   score: number;
+  before: ProgressData;
   onRetry: () => void;
 }) {
   const progress = useProgress();
@@ -417,6 +431,7 @@ function ExamResult({
         </Card>
 
         {/* 긴 발문이 칸을 넓히지 않도록 칸의 최소 폭을 0으로 둔다. */}
+        <NewBadgesCard before={before} />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card className="min-w-0">
             <p className="mb-2 text-sm font-bold">성취기준별 결과</p>

@@ -131,17 +131,36 @@ export function Stars({ count, className }: { count: number; className?: string 
   );
 }
 
-// 안내 캐릭터: 주색 얼굴 하나만 쓴다.
-export function Buddy({ className }: { className?: string }) {
+// 안내 캐릭터: 주색 얼굴 하나만 쓴다. lg는 나의 성장 화면용.
+export function Buddy({ size = "md", className }: { size?: "md" | "lg"; className?: string }) {
+  const lg = size === "lg";
   return (
     <span
       aria-hidden
-      className={cn("relative block size-9 shrink-0 rounded-full bg-stu-pri", className)}
+      className={cn(
+        "relative block shrink-0 rounded-full bg-stu-pri",
+        lg ? "size-16" : "size-9",
+        className,
+      )}
     >
-      <span className="absolute top-[-6px] left-[7px] h-2 w-[22px] rounded-t-md rounded-b-sm bg-stu-star" />
-      <span className="absolute top-[13px] left-[9px] size-1.5 rounded-full bg-white" />
-      <span className="absolute top-[13px] right-[9px] size-1.5 rounded-full bg-white" />
-      <span className="absolute top-[21px] left-[12px] h-1.5 w-3 rounded-b-full border-b-[2.5px] border-white" />
+      <span
+        className={cn(
+          "absolute rounded-t-md rounded-b-sm bg-stu-star",
+          lg ? "top-[-9px] left-[14px] h-3 w-9" : "top-[-6px] left-[7px] h-2 w-[22px]",
+        )}
+      />
+      <span
+        className={cn("absolute rounded-full bg-white", lg ? "top-6 left-[17px] size-2" : "top-[13px] left-[9px] size-1.5")}
+      />
+      <span
+        className={cn("absolute rounded-full bg-white", lg ? "top-6 right-[17px] size-2" : "top-[13px] right-[9px] size-1.5")}
+      />
+      <span
+        className={cn(
+          "absolute rounded-b-full border-b-[2.5px] border-white",
+          lg ? "top-[38px] left-[22px] h-2 w-5" : "top-[21px] left-[12px] h-1.5 w-3",
+        )}
+      />
     </span>
   );
 }
