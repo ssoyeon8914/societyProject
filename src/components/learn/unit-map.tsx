@@ -19,7 +19,7 @@ import {
 } from "@/lib/progress";
 import { levelInfo } from "@/lib/growth";
 import { learnHref } from "@/lib/routes";
-import { runKey, runProgress, useActiveRun, type SavedRun } from "@/lib/stage-run";
+import { runKey, runProgress, useActiveRun, useExamRun, type SavedRun } from "@/lib/stage-run";
 import type { Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
@@ -83,6 +83,7 @@ export function UnitMap({ unit }: { unit: Unit }) {
   const horizontal = useMediaQuery("(min-width: 1280px)");
   // 풀던 스테이지: 버튼을 "이어서 풀기"로 바꾼다.
   const active = useActiveRun();
+  const examRun = useExamRun(unit.id);
   const resumeOf = (node: MapNode) =>
     node.kind === "stage" && active?.key === runKey(unit.id, node.number)
       ? runProgress(active as SavedRun<{ result?: unknown }>)
@@ -135,7 +136,12 @@ export function UnitMap({ unit }: { unit: Unit }) {
                   onPick={setPicked}
                 />
               </Card>
-              <NodeDetail unit={unit} node={selected} bestScore={exam?.best} resume={resumeOf(selected)} />
+              <NodeDetail
+                unit={unit}
+                node={selected}
+                bestScore={exam?.best}
+                resume={selected.kind === "exam" && examRun ? { done: Object.keys(examRun.answers).length, total: examRun.qids.length } : resumeOf(selected)}
+              />
             </>
           ) : (
             <ProgressTable
@@ -330,9 +336,11 @@ function NodeDetail({
       : learnHref(unit.id, { stage: node.number });
   const label =
     node.kind === "exam"
-      ? bestScore === undefined
-        ? "단원 평가 시작"
-        : "단원 평가 다시 보기"
+      ? resume
+        ? `단원 평가 이어서 (${resume.done}/${resume.total})`
+        : bestScore === undefined
+          ? "단원 평가 시작"
+          : "단원 평가 다시 보기"
       : resume
         ? `이어서 풀기 (${resume.done}/${resume.total})`
         : node.cleared

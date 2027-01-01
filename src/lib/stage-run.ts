@@ -87,3 +87,66 @@ export function runProgress(run: SavedRun<{ result?: unknown }>) {
   const done = run.states.filter((state) => state?.result).length;
   return { done, total: run.qids.length };
 }
+
+// ---------- 단원 평가 이어 풀기: 문항과 고른 답을 저장한다(단원마다 하나, 하루 지나면 버림) ----------
+
+export const EXAM_RUN_KEY = "sahoe-exam-run-v1";
+
+export type SavedExam = { unitId: string; qids: string[]; answers: Record<string, string>; savedAt: number };
+
+function readExamRaw() {
+  try {
+    return window.localStorage.getItem(scopedKey(EXAM_RUN_KEY)) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function parseExams(raw: string, now: number): Record<string, SavedExam> {
+  if (!raw) return {};
+  try {
+    const all = JSON.parse(raw) as Record<string, SavedExam>;
+    return Object.fromEntries(
+      Object.entries(all).filter(
+        ([, exam]) => exam && Array.isArray(exam.qids) && now - exam.savedAt <= MAX_AGE_MS,
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function writeExams(all: Record<string, SavedExam>) {
+  try {
+    window.localStorage.setItem(scopedKey(EXAM_RUN_KEY), JSON.stringify(all));
+  } catch {
+    return;
+  }
+  notify();
+}
+
+export function loadExamRun(unitId: string, now = Date.now()) {
+  if (typeof window === "undefined") return null;
+  return parseExams(readExamRaw(), now)[unitId] ?? null;
+}
+
+export function saveExamRun(exam: SavedExam) {
+  writeExams({ ...parseExams(readExamRaw(), Date.now()), [exam.unitId]: exam });
+}
+
+export function clearExamRun(unitId: string) {
+  const all = parseExams(readExamRaw(), Date.now());
+  if (!(unitId in all)) return;
+  delete all[unitId];
+  writeExams(all);
+}
+
+function readFreshExamRaw() {
+  return JSON.stringify(parseExams(readExamRaw(), Date.now()));
+}
+
+// 단원 지도에서 "단원 평가 이어서"를 보여 줄 때 쓴다.
+export function useExamRun(unitId: string) {
+  const raw = useSyncExternalStore(subscribe, readFreshExamRaw, () => "{}");
+  return useMemo(() => (JSON.parse(raw) as Record<string, SavedExam>)[unitId] ?? null, [raw, unitId]);
+}

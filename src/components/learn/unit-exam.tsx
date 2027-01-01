@@ -20,6 +20,7 @@ import {
 } from "@/lib/progress";
 import { earnedBadgeIds } from "@/lib/growth";
 import { learnHref } from "@/lib/routes";
+import { clearExamRun, loadExamRun, saveExamRun } from "@/lib/stage-run";
 import type { Question, Unit } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
@@ -28,26 +29,43 @@ import { SpeakButton, stopSpeaking } from "./speak-button";
 import { questionSpeech } from "@/lib/speech";
 import { btnClass, Card, Chip, StuHeader } from "./ui";
 import { standardName } from "@/data/standard-names";
+import { QuestionFigure } from "@/components/question-figure";
 
 type Graded = { question: Question; answer: string; correct: boolean };
 
 // 단원 평가(시험 모드): 바로 평가지와 같은 방식으로 문항을 뽑고, 힌트와 캐릭터 없이 푼다.
 export function UnitExam({ unit }: { unit: Unit }) {
   const [round, setRound] = useState(0);
-  return <ExamRun key={round} unit={unit} onRetry={() => setRound((value) => value + 1)} />;
+  return (
+    <ExamRun
+      key={round}
+      unit={unit}
+      onRetry={() => {
+        clearExamRun(unit.id);
+        setRound((value) => value + 1);
+      }}
+    />
+  );
 }
 
 function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
-  const [questions] = useState(() => {
-    const size = getQuestionsByUnit(unit.id).length;
-    const data = loadProgress();
-    return distributePoints(
-      generateBalancedPaper(unit.id, quickPaperCount(size), Math.random).map((question) =>
-        forStudent(question, data),
-      ),
-    );
+  // 풀던 평가가 있고 문항이 모두 그대로 있으면 그 문항과 답으로 이어 간다.
+  const [saved] = useState(() => {
+    const previous = loadExamRun(unit.id);
+    if (!previous) return null;
+    const pool = getQuestionsByUnit(unit.id);
+    const restored = previous.qids.map((id) => pool.find((question) => question.id === id));
+    return restored.every(Boolean) ? { exam: previous, questions: restored as Question[] } : null;
   });
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [questions] = useState(() => {
+    const data = loadProgress();
+    const base =
+      saved?.questions ??
+      generateBalancedPaper(unit.id, quickPaperCount(getQuestionsByUnit(unit.id).length), Math.random);
+    return distributePoints(base.map((question) => forStudent(question, data)));
+  });
+  const [answers, setAnswers] = useState<Record<string, string>>(() => saved?.exam.answers ?? {});
+  const [resumed, setResumed] = useState(Boolean(saved));
   const [current, setCurrent] = useState(0);
   const [graded, setGraded] = useState<{
     results: Graded[];
@@ -62,6 +80,12 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
   const speakingScope = wide ? -1 : current;
   useEffect(() => stopSpeaking, [speakingScope]);
 
+  // 답을 하나라도 고르면 저장한다(채점하면 지운다).
+  useEffect(() => {
+    if (graded || Object.keys(answers).length === 0) return;
+    saveExamRun({ unitId: unit.id, qids: questions.map((question) => question.id), answers, savedAt: Date.now() });
+  }, [answers, graded, questions, unit.id]);
+
   const unanswered = questions
     .map((question, index) => ((answers[question.id] ?? "").trim() ? 0 : index + 1))
     .filter(Boolean);
@@ -69,6 +93,7 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
 
   function setAnswer(id: string, value: string) {
     setAnswers((all) => ({ ...all, [id]: value }));
+    setResumed(false);
   }
 
   function go(index: number) {
@@ -86,6 +111,7 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
     const score = results.reduce((sum, item) => sum + (item.correct ? item.question.points : 0), 0);
     const beforeIds = earnedBadgeIds(loadProgress());
     recordExam(unit.id, score, results);
+    clearExamRun(unit.id);
     setGraded({ results, score, beforeIds });
     window.scrollTo({ top: 0 });
   }
@@ -156,6 +182,20 @@ function ExamRun({ unit, onRetry }: { unit: Unit; onRetry: () => void }) {
         )}
       >
         <main className={cn("mx-auto flex w-full flex-col gap-3", !side && "max-w-[760px]")}>
+          {resumed ? (
+            <Card className="flex items-center justify-between gap-3 border-stu-pri bg-stu-pri-50 p-3">
+              <p className="text-sm font-bold text-stu-pri">
+                지난번에 풀던 평가를 이어서 풀어요 ({answeredCount}/{questions.length})
+              </p>
+              <button
+                type="button"
+                onClick={onRetry}
+                className="shrink-0 rounded-lg border border-stu-line bg-stu-surf px-2.5 py-1 text-xs font-bold text-stu-sub hover:text-stu-ink"
+              >
+                처음부터
+              </button>
+            </Card>
+          ) : null}
           {wide ? (
             questions.map((question, index) => (
               <ExamQuestion
@@ -324,6 +364,7 @@ function ExamQuestion({
           {question.stimulus}
         </pre>
       ) : null}
+      <QuestionFigure questionId={question.id} />
       <p className="mt-1 text-[17px] leading-relaxed font-bold">{question.stem}</p>
 
       {question.type === "choice" && question.choices ? (

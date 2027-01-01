@@ -7,8 +7,8 @@ import { forStudent, parseProgress } from "@/lib/progress";
 const grade3Shorts = QUESTIONS.filter((q) => q.type === "short" && q.unitId.startsWith("g3-"));
 
 describe("3학년 단답 보기 고르기", () => {
-  it("3학년 단답 20개 모두 보기가 있다", () => {
-    expect(grade3Shorts).toHaveLength(20);
+  it("3학년 단답은 모두 보기가 있다", () => {
+    expect(grade3Shorts.length).toBeGreaterThanOrEqual(20);
     for (const q of grade3Shorts) expect(hasShortChoices(q.id), q.id).toBe(true);
   });
 

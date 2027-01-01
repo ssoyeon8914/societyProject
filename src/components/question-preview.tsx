@@ -1,5 +1,6 @@
 import type { Question } from "@/lib/types";
 import { choiceLabel } from "@/lib/builder";
+import { QuestionFigure } from "@/components/question-figure";
 
 export function QuestionPreview({ question }: { question: Question }) {
   return (
@@ -9,6 +10,7 @@ export function QuestionPreview({ question }: { question: Question }) {
           {question.stimulus}
         </pre>
       ) : null}
+      <QuestionFigure questionId={question.id} />
       <p className="font-medium">{question.stem}</p>
       {question.type === "choice" && question.choices ? (
         <ol className="grid gap-1 sm:grid-cols-2">

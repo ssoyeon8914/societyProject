@@ -1,5 +1,6 @@
 import type { Question, Unit } from "@/lib/types";
 import { choiceLabel } from "@/lib/builder";
+import { QuestionFigure } from "@/components/question-figure";
 
 export function ExamPaper({
   units,
@@ -78,6 +79,7 @@ export function ExamPaper({
                   {question.stimulus}
                 </div>
               ) : null}
+              <QuestionFigure questionId={question.id} />
               <p className="mt-1">{question.stem}</p>
               {question.type === "choice" && question.choices ? (
                 <ul className="mt-2 grid gap-1 sm:grid-cols-2">

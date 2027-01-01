@@ -5,9 +5,16 @@ import { QUESTIONS } from "@/data/questions";
 import { standardName } from "@/data/standard-names";
 
 describe("문항 데이터", () => {
-  it("단원마다 20문항", () => {
+  it("단원마다 20문항 이상, 성취기준마다 12문항 이상, 난이도마다 3문항 이상", () => {
     for (const unit of UNITS) {
-      expect(QUESTIONS.filter((q) => q.unitId === unit.id), unit.id).toHaveLength(20);
+      expect(QUESTIONS.filter((q) => q.unitId === unit.id).length, unit.id).toBeGreaterThanOrEqual(20);
+      for (const standard of unit.standards) {
+        const mine = QUESTIONS.filter((q) => q.unitId === unit.id && q.standardCode === standard.code);
+        expect(mine.length, standard.code).toBeGreaterThanOrEqual(12);
+        for (const level of ["기초", "기본", "심화"]) {
+          expect(mine.filter((q) => q.difficulty === level).length, `${standard.code} ${level}`).toBeGreaterThanOrEqual(3);
+        }
+      }
     }
   });
 
@@ -48,5 +55,16 @@ describe("학생용 성취기준 이름", () => {
     expect(standards).toHaveLength(49);
     for (const s of standards) expect(standardName(s.code), s.code).not.toBe(s.code);
     expect(new Set(standards.map((s) => standardName(s.code))).size).toBe(standards.length);
+  });
+});
+
+describe("문항 그림", () => {
+  it("그림을 붙인 문항이 모두 있다", async () => {
+    const { figureOf } = await import("@/data/figures");
+    const ids = ["g4-05-q01", "g4-05-q17", "g4-05-q14", "g4-05-q11", "g6-09-q02", "g6-09-q11", "g6-12-q11"];
+    for (const id of ids) {
+      expect(QUESTIONS.some((q) => q.id === id), id).toBe(true);
+      expect(figureOf(id), id).toBeDefined();
+    }
   });
 });

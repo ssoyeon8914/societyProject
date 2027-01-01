@@ -54,7 +54,8 @@ describe("기록 코드와 합치기", () => {
     const code = await exportCode(d);
     expect(code.startsWith("SAHOE1.")).toBe(true);
     const back = await importCode(code);
-    expect(back.attempts).toHaveLength(19);
+    const perStandard = ["4사06-01", "4사06-02"].map((code) => Math.min(10, pool.filter((q) => q.standardCode === code).length));
+    expect(back.attempts).toHaveLength(perStandard[0] + perStandard[1]);
     expect(back.best).toEqual(d.best);
     expect(back.exams).toEqual(d.exams);
     expect(masteryOf(back, "4사06-02")).toBe(masteryOf(d, "4사06-02"));

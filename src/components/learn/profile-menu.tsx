@@ -13,7 +13,7 @@ import {
   useProfiles,
 } from "@/lib/profiles";
 import { PROGRESS_KEY } from "@/lib/progress";
-import { RUN_KEY } from "@/lib/stage-run";
+import { EXAM_RUN_KEY, RUN_KEY } from "@/lib/stage-run";
 import { cn } from "@/lib/utils";
 import { btnClass, Card } from "./ui";
 
@@ -196,7 +196,7 @@ export function ProfileCard() {
                 type="button"
                 className="min-h-10 rounded-(--stu-r) bg-stu-rev text-sm font-bold text-white"
                 onClick={() => {
-                  deleteProfile(activeProfile.id, [PROGRESS_KEY, RUN_KEY]);
+                  deleteProfile(activeProfile.id, [PROGRESS_KEY, RUN_KEY, EXAM_RUN_KEY]);
                   setConfirming(false);
                 }}
               >

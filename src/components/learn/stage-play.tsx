@@ -29,6 +29,7 @@ import { learnHref } from "@/lib/routes";
 import { earnedBadgeIds } from "@/lib/growth";
 import { clearRun, loadRun, runKey, saveRun } from "@/lib/stage-run";
 import { standardName } from "@/data/standard-names";
+import { QuestionFigure } from "@/components/question-figure";
 import {
   btnClass,
   Buddy,
@@ -345,6 +346,7 @@ function StageRun({
                     {question.stimulus}
                   </pre>
                 ) : null}
+                <QuestionFigure questionId={question.id} />
                 <p className="text-[17px] leading-relaxed font-bold">{question.stem}</p>
               </BotBubble>
 
