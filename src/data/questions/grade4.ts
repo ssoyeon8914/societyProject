@@ -115,9 +115,9 @@ export const GRADE4_QUESTIONS: Question[] = [
       standardCode: "4사06-01",
       type: "ox",
       difficulty: "기초",
-      stem: "문화유산은 오래되고 낡았으므로 보존하지 않아도 된다.",
+      stem: "문화유산의 가치는 관광객이 얼마나 많이 찾아오는지에 따라 정해진다.",
       answer: "X",
-      explanation: "문화유산은 과거의 생활과 지혜를 알려 주고 지역의 자긍심과 정체성을 느끼게 하므로 소중히 보존해야 합니다.",
+      explanation: "문화유산의 가치는 관광객 수가 아니라, 그 안에 담긴 역사적·예술적 의미와 조상의 생활 모습, 지혜에서 찾을 수 있습니다.",
     },
     {
       standardCode: "4사06-01",
@@ -202,9 +202,9 @@ export const GRADE4_QUESTIONS: Question[] = [
       standardCode: "4사07-01",
       type: "ox",
       difficulty: "기초",
-      stem: "원하는 것을 하나 고를 때 포기하게 되는 것은 아무것도 없다.",
+      stem: "합리적 선택이란 여러 물건 가운데 값이 가장 싼 것을 고르는 것이다.",
       answer: "X",
-      explanation: "돈과 시간은 한정되어 있어서 하나를 선택하면 다른 것을 포기하게 됩니다(기회비용).",
+      explanation: "합리적 선택은 가격뿐 아니라 품질, 꼭 필요한지, 얼마나 만족할지를 함께 따져 적은 비용으로 큰 만족을 얻는 선택입니다.",
     },
     {
       standardCode: "4사07-01",

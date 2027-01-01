@@ -375,9 +375,9 @@ export const GRADE5_QUESTIONS: Question[] = [
       standardCode: "6사05-01",
       type: "ox",
       difficulty: "기초",
-      stem: "훈민정음은 양반만 읽고 쓸 수 있도록 어렵게 만든 글자이다.",
+      stem: "훈민정음은 고려 시대에 만들어진 글자이다.",
       answer: "X",
-      explanation: "훈민정음은 백성이 자기 생각을 쉽게 표현하도록 만든 글자로, 더 많은 사람이 글을 읽고 쓰는 데 영향을 주었습니다.",
+      explanation: "훈민정음은 조선 세종 때 만들어져, 백성이 자기 생각을 쉽게 글로 나타낼 수 있게 했습니다.",
     },
     {
       standardCode: "6사05-01",
@@ -462,9 +462,9 @@ export const GRADE5_QUESTIONS: Question[] = [
       standardCode: "6사06-01",
       type: "ox",
       difficulty: "기초",
-      stem: "독립운동은 국내에서만 이루어졌고 해외에서는 이루어지지 않았다.",
+      stem: "대한민국 임시정부는 광복을 맞은 뒤 서울에서 처음 세워졌다.",
       answer: "X",
-      explanation: "대한민국 임시정부, 독립군 활동처럼 국외에서도 독립을 위한 노력이 이어졌습니다.",
+      explanation: "대한민국 임시정부는 3·1 운동 뒤인 1919년 중국 상하이에서 세워져, 나라 밖에서 독립운동을 이끌었습니다.",
     },
     {
       standardCode: "6사06-01",
