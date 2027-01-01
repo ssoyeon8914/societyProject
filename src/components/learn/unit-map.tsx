@@ -18,6 +18,7 @@ import {
   STAGE_SIZES,
   type StageDifficulty,
 } from "@/lib/progress";
+import { useAccount } from "@/lib/account";
 import { levelInfo } from "@/lib/growth";
 import { learnHref } from "@/lib/routes";
 import { runKey, runProgress, useActiveRun, useExamRun, type SavedRun } from "@/lib/stage-run";
@@ -42,6 +43,7 @@ type MapNode = {
 
 // 단원 지도: 스테이지(성취기준)를 길 위에 놓고, 마지막에 단원 평가를 둔다.
 export function UnitMap({ unit }: { unit: Unit }) {
+  const account = useAccount();
   const progress = useProgress();
   const pool = getQuestionsByUnit(unit.id);
   const exam = progress.exams[unit.id];
@@ -216,7 +218,9 @@ export function UnitMap({ unit }: { unit: Unit }) {
             </button>
           </Card>
           <p className="px-1 text-xs leading-5 text-stu-sub">
-            기록은 이 기기의 브라우저에만 저장돼요. 다른 기기에서는 이어지지 않아요.
+            {account
+              ? `${account.id} 계정으로 기록이 이어져요. 다른 기기에서도 같은 아이디로 로그인하세요.`
+              : "기록은 이 기기의 브라우저에만 저장돼요. 나의 성장에서 로그인하면 다른 기기에서도 이어져요."}
           </p>
         </aside>
       </main>
