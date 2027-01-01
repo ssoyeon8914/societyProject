@@ -15,6 +15,26 @@ export function sortQuestionsForPaper(questions: Question[]) {
 // 단원 문항(8개)보다 적어야 자동 구성이 "모두 선택"과 달라진다.
 export const AUTO_PAPER_COUNT = 6;
 
+// 바로 평가지 문항 수: 최대 10문항, 단원 문항이 적으면 2문항은 남겨 묶음마다 달라지게 한다.
+export function quickPaperCount(poolSize: number) {
+  return Math.max(1, Math.min(10, poolSize - 2));
+}
+
+export function quickPaperQuestionIds(unitId: string, set: string) {
+  const size = getQuestionsByUnit(unitId).length;
+  return generateBalancedPaper(
+    unitId,
+    quickPaperCount(size),
+    seededRandom(`${unitId}:${set}`),
+  ).map((question) => question.id);
+}
+
+export function clampMinutes(text: string, fallback: number) {
+  const value = Math.round(Number(text));
+  if (!text.trim() || !Number.isFinite(value)) return fallback;
+  return Math.min(80, Math.max(5, value));
+}
+
 export function generateBalancedPaper(
   unitId: string,
   count = AUTO_PAPER_COUNT,

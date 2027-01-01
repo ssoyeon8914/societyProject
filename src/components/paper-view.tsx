@@ -2,26 +2,59 @@
 
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
-import { useSearchParams } from "next/navigation";
-import { Printer } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Printer, Shuffle } from "lucide-react";
 import { getUnit } from "@/data/curriculum";
 import { getQuestionsByIds } from "@/data/questions";
 import { ExamPaper } from "@/components/exam-paper";
 import { buttonVariants } from "@/components/ui/button";
-import { distributePoints, withShuffledChoices } from "@/lib/builder";
-import { usePaper } from "@/lib/papers";
-import { paperHref, prepareHref } from "@/lib/routes";
+import { Input } from "@/components/ui/input";
+import {
+  distributePoints,
+  quickPaperQuestionIds,
+  withShuffledChoices,
+} from "@/lib/builder";
+import {
+  createPaperId,
+  defaultMeta,
+  savePaperDefaults,
+  upsertPaper,
+  usePaper,
+  usePaperDefaults,
+} from "@/lib/papers";
+import { newQuickSet, paperHref, prepareHref, quickPaperHref } from "@/lib/routes";
+import type { SavedPaper } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export function PaperView({ showAnswers }: { showAnswers: boolean }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const paperId = searchParams.get("id") ?? "";
+  const quickUnitId = searchParams.get("unit") ?? "";
+  const quickSet = searchParams.get("set") || "1";
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
     () => false,
   );
-  const paper = usePaper(paperId);
+  const saved = usePaper(paperId);
+  const defaults = usePaperDefaults();
+  const quickUnit = quickUnitId ? getUnit(quickUnitId) : undefined;
+  // 바로 평가지는 저장하지 않고 주소(단원+묶음 번호)만으로 매번 같은 문항을 만든다.
+  const quick = useMemo<SavedPaper | null>(() => {
+    if (!quickUnit) return null;
+    return {
+      id: `quick:${quickUnit.id}:${quickSet}`,
+      unitId: quickUnit.id,
+      createdAt: "",
+      updatedAt: "",
+      questionIds: quickPaperQuestionIds(quickUnit.id, quickSet),
+      shuffleChoices: false,
+      includeNameField: true,
+      meta: defaultMeta(quickUnit.title, defaults),
+    };
+  }, [quickUnit, quickSet, defaults]);
+  const paper = quick ?? saved;
   const unit = paper ? getUnit(paper.unitId) : undefined;
   const questions = useMemo(() => {
     if (!paper) return [];
@@ -54,18 +87,56 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
     );
   }
 
+  function saveQuickAndEdit() {
+    if (!paper || !unit) return;
+    const now = new Date().toISOString();
+    const id = createPaperId();
+    upsertPaper({ ...paper, id, createdAt: now, updatedAt: now });
+    router.push(prepareHref(unit.id, id));
+  }
+
+  const otherKind = showAnswers ? "paper" : "key";
+
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href={prepareHref(unit.id, paper.id)}
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← 이 평가지 고치기
-        </Link>
-        <div className="flex flex-wrap gap-2">
+        {quick ? (
+          <button
+            type="button"
+            onClick={saveQuickAndEdit}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            ← 저장해서 문항 고치기
+          </button>
+        ) : (
           <Link
-            href={paperHref(paper.id, showAnswers ? "paper" : "key")}
+            href={prepareHref(unit.id, paper.id)}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            ← 이 평가지 고치기
+          </Link>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {quick ? (
+            <button
+              type="button"
+              className={buttonVariants({ variant: "outline" })}
+              onClick={() =>
+                router.replace(
+                  quickPaperHref(unit.id, newQuickSet(), showAnswers ? "key" : "paper"),
+                )
+              }
+            >
+              <Shuffle data-icon="inline-start" />
+              다른 문항으로
+            </button>
+          ) : null}
+          <Link
+            href={
+              quick
+                ? quickPaperHref(unit.id, quickSet, otherKind)
+                : paperHref(paper.id, otherKind)
+            }
             className={buttonVariants({ variant: "outline" })}
           >
             {showAnswers ? "학생용 평가지" : "정답지"}
@@ -80,6 +151,34 @@ export function PaperView({ showAnswers }: { showAnswers: boolean }) {
           </button>
         </div>
       </div>
+      {quick ? (
+        <div className="no-print mb-4 grid gap-2 rounded-xl bg-muted/60 p-3 text-xs sm:grid-cols-[1fr_1fr]">
+          <label className="grid gap-1">
+            학교명
+            <Input
+              placeholder="예: 햇살초등학교"
+              value={defaults.schoolName}
+              onChange={(event) =>
+                savePaperDefaults({ ...defaults, schoolName: event.target.value })
+              }
+            />
+          </label>
+          <label className="grid gap-1">
+            학년 반
+            <Input
+              placeholder="예: 4학년 2반"
+              value={defaults.gradeClass}
+              onChange={(event) =>
+                savePaperDefaults({ ...defaults, gradeClass: event.target.value })
+              }
+            />
+          </label>
+          <p className="text-muted-foreground sm:col-span-2">
+            적은 내용은 이 기기에 기억되어 다음 평가지에도 채워집니다. 이 주소를
+            열면 어디서든 같은 문항의 평가지와 정답지가 나옵니다.
+          </p>
+        </div>
+      ) : null}
       <ExamPaper
         unit={unit}
         questions={questions}

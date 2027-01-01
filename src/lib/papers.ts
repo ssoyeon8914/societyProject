@@ -1,18 +1,65 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { PaperMeta, SavedPaper } from "@/lib/types";
 
 const STORAGE_KEY = "sahoe-unit-papers-v1";
+const DEFAULTS_KEY = "sahoe-paper-defaults-v1";
 const EVENT_NAME = "sahoe-papers-changed";
 
-export const defaultMeta = (unitTitle: string): PaperMeta => ({
-  schoolName: "",
-  gradeClass: "",
+// 마지막으로 쓴 학교·반·시간을 기억해 새 평가지에 채운다.
+export type PaperDefaults = Pick<PaperMeta, "schoolName" | "gradeClass" | "minutes">;
+
+const EMPTY_DEFAULTS: PaperDefaults = { schoolName: "", gradeClass: "", minutes: 20 };
+
+export const defaultMeta = (
+  unitTitle: string,
+  defaults: PaperDefaults = EMPTY_DEFAULTS,
+): PaperMeta => ({
+  ...defaults,
   teacherName: "",
   title: `${unitTitle} 단원평가`,
-  minutes: 20,
 });
+
+function readDefaultsRaw() {
+  try {
+    return window.localStorage.getItem(DEFAULTS_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function parseDefaults(raw: string): PaperDefaults {
+  try {
+    const parsed = JSON.parse(raw) as Partial<PaperDefaults>;
+    return {
+      schoolName: typeof parsed.schoolName === "string" ? parsed.schoolName : "",
+      gradeClass: typeof parsed.gradeClass === "string" ? parsed.gradeClass : "",
+      minutes: typeof parsed.minutes === "number" ? parsed.minutes : 20,
+    };
+  } catch {
+    return EMPTY_DEFAULTS;
+  }
+}
+
+export function loadPaperDefaults() {
+  if (typeof window === "undefined") return EMPTY_DEFAULTS;
+  return parseDefaults(readDefaultsRaw());
+}
+
+export function usePaperDefaults() {
+  const raw = useSyncExternalStore(subscribe, readDefaultsRaw, () => "");
+  return useMemo(() => parseDefaults(raw), [raw]);
+}
+
+export function savePaperDefaults(defaults: PaperDefaults) {
+  try {
+    window.localStorage.setItem(DEFAULTS_KEY, JSON.stringify(defaults));
+  } catch {
+    return;
+  }
+  notify();
+}
 
 function readRaw() {
   try {

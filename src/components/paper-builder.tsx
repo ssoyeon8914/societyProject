@@ -13,13 +13,21 @@ import { Switch } from "@/components/ui/switch";
 import { QuestionPreview } from "@/components/question-preview";
 import {
   AUTO_PAPER_COUNT,
+  clampMinutes,
   distributePoints,
   generateBalancedPaper,
   seededRandom,
   sortQuestionsForPaper,
   typeLabel,
 } from "@/lib/builder";
-import { createPaperId, defaultMeta, upsertPaper, usePaper } from "@/lib/papers";
+import {
+  createPaperId,
+  defaultMeta,
+  loadPaperDefaults,
+  savePaperDefaults,
+  upsertPaper,
+  usePaper,
+} from "@/lib/papers";
 import { paperHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -63,7 +71,10 @@ function BuilderForm({
         ),
   );
   const [typeFilter, setTypeFilter] = useState<"all" | Question["type"]>("all");
-  const [meta, setMeta] = useState(() => editing?.meta ?? defaultMeta(unit.title));
+  // 이 화면은 Suspense 안에서 브라우저에서만 그려지므로 저장된 기본값을 바로 읽어도 된다.
+  const [meta, setMeta] = useState(
+    () => editing?.meta ?? defaultMeta(unit.title, loadPaperDefaults()),
+  );
   // 입력 중에는 빈 칸도 허용하고, 칸을 벗어나거나 저장할 때 5~80분으로 맞춘다.
   const [minutesText, setMinutesText] = useState(() => String(meta.minutes));
   const [shuffleChoices, setShuffleChoices] = useState(editing?.shuffleChoices ?? false);
@@ -103,6 +114,12 @@ function BuilderForm({
     }
     const now = new Date().toISOString();
     const id = paperId ?? createPaperId();
+    const minutes = clampMinutes(minutesText, meta.minutes);
+    savePaperDefaults({
+      schoolName: meta.schoolName,
+      gradeClass: meta.gradeClass,
+      minutes,
+    });
     const paper = upsertPaper({
       id,
       unitId: unit.id,
@@ -111,7 +128,7 @@ function BuilderForm({
       questionIds: selected.map((question) => question.id),
       shuffleChoices,
       includeNameField,
-      meta: { ...meta, minutes: clampMinutes(minutesText, meta.minutes) },
+      meta: { ...meta, minutes },
     });
     toast.success(paperId ? "평가지를 고쳐 저장했습니다." : "평가지를 저장했습니다.");
     setPaperId(id);
@@ -321,12 +338,6 @@ function BuilderForm({
       </aside>
     </div>
   );
-}
-
-function clampMinutes(text: string, fallback: number) {
-  const value = Math.round(Number(text));
-  if (!text.trim() || !Number.isFinite(value)) return fallback;
-  return Math.min(80, Math.max(5, value));
 }
 
 function Field({

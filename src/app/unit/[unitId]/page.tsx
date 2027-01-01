@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, ClipboardList, PenLine } from "lucide-react";
+import { ChevronRight, ClipboardList, PenLine, Printer } from "lucide-react";
 import { getUnit } from "@/data/curriculum";
 import { getQuestionsByUnit } from "@/data/questions";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { domainTone, typeLabel } from "@/lib/builder";
+import { domainTone, quickPaperCount, typeLabel } from "@/lib/builder";
+import { quickPaperHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { QuestionPreview } from "@/components/question-preview";
 
@@ -64,11 +65,18 @@ export default async function UnitPage({
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
-            href={`/unit/${unit.id}/prepare`}
+            href={quickPaperHref(unit.id, "1")}
             className={buttonVariants({ size: "lg" })}
           >
+            <Printer data-icon="inline-start" />
+            바로 평가지({quickPaperCount(questions.length)}문항)
+          </Link>
+          <Link
+            href={`/unit/${unit.id}/prepare`}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          >
             <ClipboardList data-icon="inline-start" />
-            평가지 만들기
+            문항 골라 만들기
           </Link>
           <Link
             href={`/unit/${unit.id}/practice`}
