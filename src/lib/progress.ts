@@ -267,6 +267,17 @@ function shuffle<T>(items: T[], random: () => number) {
   return copy;
 }
 
+// 힌트 몸통에 테마 말투를 입힌다. 몸통이 이미 "…보세요"처럼 권유로 끝나면
+// "다시 골라 보세요" 같은 꼬리를 붙이지 않아 같은 말투가 두 번 이어지지 않게 한다.
+export function hintMessage(level: Level, hint: { body: string; verb: "골라" | "써" }) {
+  const body = hint.body.trim();
+  const asksAlready = /(세요|볼까요|봐요)[.!?]?$/.test(body);
+  if (level === "el") {
+    return asksAlready ? `아쉬워요! ${body}` : `아쉬워요! ${body} 한 번 더 ${hint.verb} 볼까요?`;
+  }
+  return asksAlready ? body : `${body} 다시 ${hint.verb} 보세요.`;
+}
+
 // 처음 틀렸을 때 보여 줄 힌트의 몸통. 말투(앞뒤 문장)는 화면 테마가 붙인다.
 // choiceHints: 오답 보기별 힌트(보기 순서와 같은 배열). 있으면 고른 보기만 지우고 그 힌트를 쓴다.
 export function hintFor(

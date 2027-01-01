@@ -7,6 +7,7 @@ import { choiceLabel, typeLabel } from "@/lib/builder";
 import { gradeAnswer } from "@/lib/grading";
 import {
   hintFor,
+  hintMessage,
   loadProgress,
   masteryOf,
   pickStageQuestions,
@@ -146,11 +147,7 @@ function StageRun({
       // OX는 남은 답이 하나뿐이라 다시 기회를 주지 않는다.
       const hint = hintFor(question, answer, getChoiceHints(question.id));
       // 말투: 초등은 다정하게, 중고등은 담백하게.
-      const text =
-        level === "el"
-          ? `아쉬워요! ${hint.body} 한 번 더 ${hint.verb} 볼까요?`
-          : `${hint.body} 다시 ${hint.verb} 보세요.`;
-      next = { ...current, answers, hint: text, removed: hint.removed };
+      next = { ...current, answers, hint: hintMessage(level, hint), removed: hint.removed };
     } else {
       next = { ...current, answers, result: "miss" };
     }
