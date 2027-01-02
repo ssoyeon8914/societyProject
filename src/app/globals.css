@@ -47,7 +47,7 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  /* 학생 화면 전용 색. 값은 .stu 안에서만 정해진다. */
+  /* 학생·선생님 화면 색. 값은 .stu 안에서만 정해진다. */
   --color-stu-pri: var(--stu-pri);
   --color-stu-pri-d: var(--stu-pri-d);
   --color-stu-pri-50: var(--stu-pri-50);
@@ -69,24 +69,25 @@
 }
 
 :root {
-  --background: oklch(0.975 0.012 85);
-  --foreground: oklch(0.28 0.03 55);
-  --card: oklch(0.995 0.006 90);
-  --card-foreground: oklch(0.28 0.03 55);
-  --popover: oklch(0.995 0.006 90);
-  --popover-foreground: oklch(0.28 0.03 55);
-  --primary: oklch(0.42 0.08 155);
-  --primary-foreground: oklch(0.985 0.01 95);
-  --secondary: oklch(0.94 0.02 85);
-  --secondary-foreground: oklch(0.32 0.04 55);
-  --muted: oklch(0.95 0.015 85);
-  --muted-foreground: oklch(0.5 0.03 55);
-  --accent: oklch(0.93 0.04 75);
-  --accent-foreground: oklch(0.32 0.05 50);
+  /* 학생·선생님 화면의 .stu 색과 같은 값(찾을 수 없는 페이지·알림에 쓴다) */
+  --background: #ffffff;
+  --foreground: #1c2536;
+  --card: #ffffff;
+  --card-foreground: #1c2536;
+  --popover: #ffffff;
+  --popover-foreground: #1c2536;
+  --primary: #2360e0;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f5;
+  --secondary-foreground: #1c2536;
+  --muted: #f3f5f8;
+  --muted-foreground: #5b6577;
+  --accent: #eef3ff;
+  --accent-foreground: #1c2536;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.02 80);
-  --input: oklch(0.9 0.02 80);
-  --ring: oklch(0.5 0.07 155);
+  --border: #e2e6ec;
+  --input: #aeb7c4;
+  --ring: #2360e0;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -150,7 +151,7 @@
 }
 
 /*
- * 학생 화면 디자인 규칙("단원 색")
+ * 학생·선생님 화면 디자인 규칙("단원 색")
  * - 파랑은 누르는 버튼·링크에만, 초록=맞음·숙달·마침, 주황=틀림·70% 미만·다시 볼 문제, 금색=별 그림, 남색=글자·지금 문제·고른 답.
  * - 맞음/틀림은 색만으로 나타내지 않고 ✓·✕나 글자를 함께 쓴다.
  * - 채운 파란 버튼은 한 화면에서 지금 할 일 하나에만 쓴다.

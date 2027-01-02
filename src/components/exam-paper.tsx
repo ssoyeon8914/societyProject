@@ -30,7 +30,7 @@ export function ExamPaper({
       : units.map((unit) => `${unit.number}. ${unit.title}`).join(" · ");
 
   return (
-    <article className="print-paper rounded-2xl border border-border bg-white p-5 text-zinc-900 shadow-sm sm:p-8">
+    <article className="print-paper [overflow-wrap:normal] [word-break:normal] rounded-2xl border border-border bg-white p-5 text-zinc-900 shadow-sm sm:p-8">
       <header className="mb-6 border-b border-zinc-300 pb-4 text-center">
         <p className="text-xs tracking-[0.2em] text-zinc-500">
           {schoolName || "학교명"} · {first.grade}학년{" "}

@@ -1,32 +1,41 @@
+import type { ReactNode } from "react";
 import type { Question } from "@/lib/types";
-import { choiceLabel } from "@/lib/builder";
+import { choiceLabel, typeLabel } from "@/lib/builder";
 import { QuestionFigure } from "@/components/question-figure";
+
+export function QuestionMeta({ question, number, children }: { question: Question; number?: number; children?: ReactNode }) {
+  return (
+    <div className="mb-0.5 flex flex-wrap items-center gap-x-2.5 text-[12.5px] text-stu-sub">
+      {number ? <b className="text-stu-ink">{number}번</b> : null}
+      <span>{typeLabel(question.type)}</span>
+      <span>{question.difficulty}</span>
+      <span>{question.standardCode}</span>
+      {children}
+    </div>
+  );
+}
 
 export function QuestionPreview({ question }: { question: Question }) {
   return (
-    <div className="space-y-2 text-sm leading-7">
+    <div className="text-sm leading-relaxed">
       {question.stimulus ? (
-        <pre className="rounded-lg bg-muted/70 p-3 whitespace-pre-wrap font-sans text-[13px]">
+        <pre className="my-1.5 rounded-lg border border-stu-line bg-stu-bg px-3 py-2.5 font-sans text-[13px] whitespace-pre-wrap">
           {question.stimulus}
         </pre>
       ) : null}
       <QuestionFigure questionId={question.id} />
-      <p className="font-medium">{question.stem}</p>
+      <p className="text-[14.5px] font-bold">{question.stem}</p>
       {question.type === "choice" && question.choices ? (
-        <ol className="grid gap-1 sm:grid-cols-2">
+        <ol className="mt-1 grid gap-x-4.5 gap-y-0.5 text-[13.5px] text-[#3d4759] sm:grid-cols-2">
           {question.choices.map((choice, index) => (
-            <li key={choice} className="text-muted-foreground">
+            <li key={choice} className="pl-[1.35em] -indent-[1.35em]">
               {choiceLabel(index)} {choice}
             </li>
           ))}
         </ol>
       ) : null}
-      {question.type === "ox" ? (
-        <p className="text-muted-foreground">○ 맞다 / ✕ 아니다</p>
-      ) : null}
-      {question.type === "short" ? (
-        <p className="text-muted-foreground">단답으로 쓰시오.</p>
-      ) : null}
+      {question.type === "ox" ? <p className="text-[13px] text-stu-sub">○ 맞다 / ✕ 아니다</p> : null}
+      {question.type === "short" ? <p className="text-[13px] text-stu-sub">단답으로 쓰시오.</p> : null}
     </div>
   );
 }

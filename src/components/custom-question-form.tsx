@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Field, PLAIN_BTN, Segment, T_INPUT, tBtn } from "@/components/teacher-ui";
 import { choiceLabel, typeLabel } from "@/lib/builder";
 import { CUSTOM_POINTS, createCustomQuestionId } from "@/lib/custom-questions";
 import type { Difficulty, Question, QuestionType, Unit } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const DIFFICULTIES: Difficulty[] = ["기초", "기본", "심화"];
-const selectClass =
-  "h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring";
+const TYPES = (["choice", "ox", "short"] as const).map((value) => ({ value, label: typeLabel(value) }));
+const TEXTAREA = cn(T_INPUT, "py-2 leading-normal");
+const RADIO = "size-4.5 shrink-0 accent-stu-ink";
 
 // 빈 칸·중복 보기를 걸러 저장 전에 알려 준다. 문제가 없으면 빈 문자열.
 function validate(question: Question) {
@@ -79,39 +79,24 @@ export function CustomQuestionForm({
   }
 
   return (
-    <div className="grid gap-3 rounded-2xl border border-primary/30 bg-card p-4 text-sm shadow-sm">
-      <p className="font-semibold">{initial ? "직접 추가한 문항 고치기" : "문항 직접 추가"}</p>
-      <div className="flex flex-wrap gap-1">
-        {(["choice", "ox", "short"] as const).map((item) => (
-          <Button
-            key={item}
-            size="sm"
-            variant={type === item ? "default" : "outline"}
-            onClick={() => setType(item)}
-          >
-            {typeLabel(item)}
-          </Button>
-        ))}
+    <div className="mb-4 grid gap-3 rounded-(--stu-r) border-[1.5px] border-stu-line-2 p-4 md:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-extrabold">{initial ? "직접 추가한 문항 고치기" : "문항 직접 추가"}</h2>
+        <Segment label="문항 유형" options={TYPES} value={type} onChange={setType} />
       </div>
-      <div className="grid gap-2 sm:grid-cols-[1fr_8rem]">
-        <label className="grid gap-1 text-xs">
-          성취기준
-          <select
-            className={selectClass}
-            value={standardCode}
-            onChange={(event) => setStandardCode(event.target.value)}
-          >
+      <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
+        <Field label="성취기준">
+          <select className={T_INPUT} value={standardCode} onChange={(event) => setStandardCode(event.target.value)}>
             {unit.standards.map((standard) => (
               <option key={standard.code} value={standard.code}>
                 {standard.code} {standard.text}
               </option>
             ))}
           </select>
-        </label>
-        <label className="grid gap-1 text-xs">
-          난이도
+        </Field>
+        <Field label="난이도">
           <select
-            className={selectClass}
+            className={T_INPUT}
             value={difficulty}
             onChange={(event) => setDifficulty(event.target.value as Difficulty)}
           >
@@ -119,61 +104,67 @@ export function CustomQuestionForm({
               <option key={item}>{item}</option>
             ))}
           </select>
-        </label>
+        </Field>
       </div>
-      <label className="grid gap-1 text-xs">
-        발문
-        <Textarea
+      <Field label="발문">
+        <textarea
+          rows={2}
+          className={TEXTAREA}
           value={stem}
           placeholder="예: 우리 고장의 옛이야기를 알 수 있는 방법으로 알맞은 것은 무엇일까요?"
           onChange={(event) => setStem(event.target.value)}
         />
-      </label>
-      <label className="grid gap-1 text-xs">
-        자료(선택)
-        <Textarea
+      </Field>
+      <Field label="자료(선택)">
+        <textarea
+          rows={2}
+          className={TEXTAREA}
           value={stimulus}
           placeholder="문항 위에 상자로 보여 줄 글이나 표가 있으면 적어 주세요."
           onChange={(event) => setStimulus(event.target.value)}
         />
-      </label>
+      </Field>
       {type === "choice" ? (
-        <div className="grid gap-1.5 text-xs">
-          보기(정답 하나를 고르세요)
-          {choices.map((choice, index) => (
-            <label key={index} className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="custom-choice-answer"
-                checked={choiceAnswer === String(index)}
-                onChange={() => setChoiceAnswer(String(index))}
-                className="accent-primary"
-                aria-label={`${index + 1}번을 정답으로`}
-              />
-              <span>{choiceLabel(index)}</span>
-              <Input
-                value={choice}
-                onChange={(event) =>
-                  setChoices((current) =>
-                    current.map((item, i) => (i === index ? event.target.value : item)),
-                  )
-                }
-              />
-            </label>
-          ))}
+        <div className="grid gap-1.5 text-[12.5px]">
+          <b>보기 · 정답인 보기의 동그라미를 고르세요</b>
+          {choices.map((choice, index) => {
+            const answer = choiceAnswer === String(index);
+            return (
+              <div key={index} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="custom-choice-answer"
+                  checked={answer}
+                  onChange={() => setChoiceAnswer(String(index))}
+                  className={RADIO}
+                  aria-label={`${index + 1}번을 정답으로`}
+                />
+                <span>{choiceLabel(index)}</span>
+                <input
+                  aria-label={`${index + 1}번 보기`}
+                  className={cn(T_INPUT, answer && "border-stu-ink")}
+                  value={choice}
+                  onChange={(event) =>
+                    setChoices((current) => current.map((item, i) => (i === index ? event.target.value : item)))
+                  }
+                />
+                {answer ? <b className="shrink-0 text-stu-ok">정답</b> : null}
+              </div>
+            );
+          })}
         </div>
       ) : null}
       {type === "ox" ? (
-        <div className="flex items-center gap-4 text-xs">
-          정답
+        <div className="flex items-center gap-4 text-sm">
+          <b className="text-[12.5px]">정답</b>
           {(["O", "X"] as const).map((item) => (
-            <label key={item} className="flex items-center gap-1">
+            <label key={item} className="flex min-h-9 items-center gap-1.5">
               <input
                 type="radio"
                 name="custom-ox-answer"
                 checked={oxAnswer === item}
                 onChange={() => setOxAnswer(item)}
-                className="accent-primary"
+                className={RADIO}
               />
               {item === "O" ? "○ 맞다" : "✕ 아니다"}
             </label>
@@ -181,21 +172,21 @@ export function CustomQuestionForm({
         </div>
       ) : null}
       {type === "short" ? (
-        <label className="grid gap-1 text-xs">
-          정답
-          <Input value={shortAnswer} onChange={(event) => setShortAnswer(event.target.value)} />
-        </label>
+        <Field label="정답">
+          <input className={T_INPUT} value={shortAnswer} onChange={(event) => setShortAnswer(event.target.value)} />
+        </Field>
       ) : null}
-      <label className="grid gap-1 text-xs">
-        해설(선택)
-        <Textarea value={explanation} onChange={(event) => setExplanation(event.target.value)} />
-      </label>
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      <Field label="해설(선택)">
+        <textarea rows={2} className={TEXTAREA} value={explanation} onChange={(event) => setExplanation(event.target.value)} />
+      </Field>
+      {error ? <p role="alert" className="text-[12.5px] text-stu-rev">{error}</p> : null}
       <div className="flex gap-2">
-        <Button onClick={submit}>{initial ? "고친 내용 저장" : "문항 추가"}</Button>
-        <Button variant="outline" onClick={onCancel}>
+        <button type="button" onClick={submit} className={tBtn()}>
+          {initial ? "고친 내용 저장" : "문항 추가"}
+        </button>
+        <button type="button" onClick={onCancel} className={PLAIN_BTN}>
           취소
-        </Button>
+        </button>
       </div>
     </div>
   );

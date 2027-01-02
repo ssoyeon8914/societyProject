@@ -1,21 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, ClipboardList, Printer, Sparkles } from "lucide-react";
+import { ChevronRight, Printer } from "lucide-react";
+import { UnitArt } from "@/components/learn/unit-art";
+import { QuestionBank } from "@/components/question-bank";
+import { tBtn, TEXT_LINK } from "@/components/teacher-ui";
 import { getUnit } from "@/data/curriculum";
 import { getQuestionsByUnit } from "@/data/questions";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { domainTone, quickPaperCount, typeLabel } from "@/lib/builder";
-import { quickPaperHref } from "@/lib/routes";
+import { unitStyle } from "@/data/unit-theme";
+import { quickPaperCount } from "@/lib/builder";
+import { learnHref, quickPaperHref, teacherGradeHref, teacherUnitHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { QuestionPreview } from "@/components/question-preview";
-import { TEACHER_HOME, teacherGradeHref, teacherUnitHref } from "@/lib/routes";
 
 export default async function UnitPage({
   params,
@@ -28,120 +22,42 @@ export default async function UnitPage({
   const questions = getQuestionsByUnit(unit.id);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8">
-      <nav className="mb-6 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-        <Link href={TEACHER_HOME} className="hover:text-foreground">
-          홈
-        </Link>
-        <ChevronRight className="size-3.5" />
-        <Link href={teacherGradeHref(unit.grade)} className="hover:text-foreground">
-          {unit.grade}학년
-        </Link>
-        <ChevronRight className="size-3.5" />
-        <span className="text-foreground">{unit.title}</span>
-      </nav>
-
-      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">
-              {unit.grade}학년 {unit.semester}학기
-            </Badge>
-            <Badge variant="outline" className={cn("border", domainTone(unit.domain))}>
-              {unit.domain}
-            </Badge>
-            <Badge variant="outline">{unit.number}단원</Badge>
+    <main>
+      <div className="unit-tint" style={unitStyle(unit)}>
+        <div className="mx-auto flex max-w-[1100px] flex-col-reverse md:flex-row">
+          <div className="min-w-0 flex-1 px-4 pt-3.5 pb-4 md:py-5.5 lg:pl-7">
+            <p className="text-[13px] text-stu-sub">
+              <Link href={teacherGradeHref(unit.grade)} className="hover:text-stu-ink hover:underline">
+                {unit.grade}학년 {unit.semester}학기
+              </Link>{" "}
+              · {unit.domain}
+            </p>
+            <h1 className="text-xl leading-snug font-extrabold md:text-[23px]">
+              {unit.number}. {unit.title}
+            </h1>
+            <p className="text-sm text-stu-sub">{unit.summary}</p>
+            <div className="mt-3.5 flex flex-wrap items-center gap-2">
+              <Link href={quickPaperHref(unit.id, "1")} className={tBtn()}>
+                <Printer className="size-4" />
+                바로 평가지 {quickPaperCount(questions.length)}문항
+              </Link>
+              <Link href={teacherUnitHref(unit.id, "prepare")} className={tBtn("secondary")}>
+                문항 골라 만들기
+              </Link>
+              {/* 학생 연습은 학생 화면(스테이지·단원 평가)에서 한다. 선생님은 여기서 미리 본다. */}
+              <Link href={learnHref(unit.id)} className={cn(TEXT_LINK, "min-h-9 md:ml-2")}>
+                학생 화면 미리 보기
+                <ChevronRight className="size-3.5" />
+              </Link>
+            </div>
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight">{unit.title}</h1>
-          <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
-            {unit.summary}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {unit.keywords.map((keyword) => (
-              <Badge key={keyword} variant="outline">
-                {keyword}
-              </Badge>
-            ))}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={quickPaperHref(unit.id, "1")}
-            className={buttonVariants({ size: "lg" })}
-          >
-            <Printer data-icon="inline-start" />
-            바로 평가지({quickPaperCount(questions.length)}문항)
-          </Link>
-          <Link
-            href={teacherUnitHref(unit.id, "prepare")}
-            className={buttonVariants({ variant: "outline", size: "lg" })}
-          >
-            <ClipboardList data-icon="inline-start" />
-            문항 골라 만들기
-          </Link>
-          {/* 학생 연습은 학생 화면(스테이지·단원 평가)에서 한다. 선생님은 여기서 미리 본다. */}
-          <Link
-            href={`/unit/${unit.id}/learn`}
-            className={buttonVariants({ variant: "outline", size: "lg" })}
-          >
-            <Sparkles data-icon="inline-start" />
-            학생 화면 미리 보기
-          </Link>
+          <UnitArt
+            unitId={unit.id}
+            className="h-24 shrink-0 md:h-auto md:min-h-44 md:w-64 md:[clip-path:polygon(16%_0,100%_0,100%_100%,0_100%)] lg:w-82 min-[1101px]:[clip-path:polygon(16%_0,100%_0,84%_100%,0_100%)]"
+          />
         </div>
       </div>
-
-      <section className="mb-10">
-        <h2 className="mb-3 text-lg font-semibold">성취기준</h2>
-        <div className="grid gap-3">
-          {unit.standards.map((standard) => {
-            const count = questions.filter(
-              (question) => question.standardCode === standard.code,
-            ).length;
-            return (
-              <Card key={standard.code} size="sm">
-                <CardHeader>
-                  <CardTitle className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-mono text-primary">{standard.code}</span>
-                    <Badge variant="secondary">문항 {count}개</Badge>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="leading-6 text-muted-foreground">
-                  {standard.text}
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      <section>
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <h2 className="text-lg font-semibold">문항 은행</h2>
-          <p className="text-sm text-muted-foreground">모두 {questions.length}문항</p>
-        </div>
-        {questions.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-8 text-sm text-muted-foreground">
-            아직 이 단원에 등록된 문항이 없습니다.
-          </p>
-        ) : (
-          <div className="grid gap-3">
-            {questions.map((question, index) => (
-              <article
-                key={question.id}
-                className="rounded-2xl border border-border bg-card p-4 shadow-sm"
-              >
-                <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                  <Badge variant="outline">{index + 1}번</Badge>
-                  <Badge variant="outline">{typeLabel(question.type)}</Badge>
-                  <Badge variant="outline">{question.difficulty}</Badge>
-                  <Badge variant="secondary">{question.standardCode}</Badge>
-                </div>
-                <QuestionPreview question={question} />
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      <QuestionBank unit={unit} questions={questions} />
     </main>
   );
 }

@@ -157,6 +157,13 @@ export function typeLabel(type: QuestionType) {
   return "단답형";
 }
 
+// 문항 유형 탭
+export type TypeFilter = "all" | QuestionType;
+export const TYPE_TABS: { value: TypeFilter; label: string }[] = [
+  { value: "all", label: "전체" },
+  ...TYPE_ORDER.map((type) => ({ value: type, label: typeLabel(type) })),
+];
+
 // 같은 seed면 항상 같은 순서가 나오도록 한다(평가지·정답지·새로고침 모두 일치).
 export function seededRandom(seed: string) {
   let h = 2166136261;
@@ -190,17 +197,4 @@ export function withShuffledChoices(
       answer: nextAnswer,
     };
   });
-}
-
-export function domainTone(domain: "지리" | "역사" | "일반사회") {
-  if (domain === "지리") return "bg-emerald-50 text-emerald-800 border-emerald-200";
-  if (domain === "역사") return "bg-amber-50 text-amber-900 border-amber-200";
-  return "bg-sky-50 text-sky-800 border-sky-200";
-}
-
-export function gradeTone(grade: 3 | 4 | 5 | 6) {
-  if (grade === 3) return "from-teal-700 to-emerald-800";
-  if (grade === 4) return "from-sky-700 to-cyan-800";
-  if (grade === 5) return "from-amber-700 to-orange-800";
-  return "from-violet-700 to-indigo-800";
 }

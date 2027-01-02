@@ -487,13 +487,6 @@ export const UNITS: Unit[] = [
 
 export const GRADES: Grade[] = [3, 4, 5, 6];
 
-export const GRADE_BLURBS: Record<Grade, string> = {
-  3: "우리 주변의 장소, 시간의 흐름, 사회 변화와 생활 모습을 배웁니다.",
-  4: "지도와 지역, 문화유산, 경제와 민주주의, 도시와 환경을 배웁니다.",
-  5: "우리 국토와 인권, 옛사람들의 생활부터 근현대의 변화까지 배웁니다.",
-  6: "통일·민주주의, 세계 지리와 시장경제, 지구촌 문제를 배웁니다.",
-};
-
 export function getUnitsByGrade(grade: Grade) {
   return UNITS.filter((unit) => unit.grade === grade);
 }

@@ -1,57 +1,72 @@
-import Link from "next/link";
-import { BookOpenCheck, FolderOpen, Sprout } from "lucide-react";
-import { TeacherExitButton } from "@/components/teacher-gate";
-import { TEACHER_HOME } from "@/lib/routes";
+"use client";
 
-// 교사 화면 머리말. 학생 화면은 각자 자기 머리말을 쓴다.
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { PAGE } from "@/components/teacher-ui";
+import { TEACHER_HOME } from "@/lib/routes";
+import { setTeacherUnlocked, useTeacherUnlocked } from "@/lib/teacher-access";
+import { cn } from "@/lib/utils";
+
+const SAVED = "/teacher/saved";
+
+// 교사 화면 머리말. 학생 화면은 각자 자기 머리말을 쓴다. 입장 코드를 넣기 전에는 메뉴를 숨긴다.
 export function SiteHeader() {
+  const unlocked = useTeacherUnlocked();
+  const onSaved = usePathname().startsWith(SAVED);
   return (
-    <header className="no-print border-b border-border/80 bg-card/80 backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4">
-        <Link href={TEACHER_HOME} className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <BookOpenCheck className="size-5" />
-          </span>
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-semibold tracking-tight">
-              초등 사회 단원평가 준비실
-            </span>
-            <span className="block truncate text-xs text-muted-foreground">선생님 모드 · 3~6학년</span>
-          </span>
+    <header className="no-print border-b border-stu-line bg-stu-surf">
+      <div className={cn(PAGE, "flex h-14 items-center gap-3 whitespace-nowrap md:gap-5")}>
+        <Link href={TEACHER_HOME} className="flex items-center gap-1.5 text-base font-extrabold">
+          사회 탐험
+          <span className="rounded-[5px] bg-stu-ink px-1.5 py-0.5 text-xs font-bold text-white">선생님</span>
         </Link>
-        <nav className="flex shrink-0 items-center gap-1 text-sm whitespace-nowrap">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#eef3ff] px-3 py-2 font-semibold text-[#2f6fed] hover:bg-[#dce6ff]"
-          >
-            <Sprout className="size-4" />
-            <span className="hidden sm:inline">학생 화면</span>
-            <span className="sr-only sm:hidden">학생 화면</span>
+        {unlocked ? (
+          <nav className="flex h-full" aria-label="선생님 메뉴">
+            <Tab href={TEACHER_HOME} active={!onSaved}>
+              단원
+            </Tab>
+            <Tab href={SAVED} active={onSaved}>
+              저장<span className="max-sm:sr-only">한 평가지</span>
+            </Tab>
+          </nav>
+        ) : null}
+        <div className="ml-auto flex items-center gap-4 text-[13.5px] text-stu-sub">
+          <Link href="/" className={cn("py-2 hover:text-stu-ink", unlocked && "max-sm:hidden")}>
+            학생 화면{unlocked ? "" : "으로"}
           </Link>
-          <Link
-            href="/teacher/saved"
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <FolderOpen className="size-4" />
-            {/* 휴대폰에서는 아이콘만 보여 머리말이 두 줄로 꺾이지 않게 한다. */}
-            <span className="hidden sm:inline">저장한 평가지</span>
-            <span className="sr-only sm:hidden">저장한 평가지</span>
-          </Link>
-          <TeacherExitButton />
-        </nav>
+          {unlocked ? (
+            <Link href="/" onClick={() => setTeacherUnlocked(false)} className="py-2 hover:text-stu-ink">
+              나가기
+            </Link>
+          ) : null}
+        </div>
       </div>
     </header>
   );
 }
 
+function Tab({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex items-center px-2 text-sm md:px-3",
+        active ? "font-bold shadow-[inset_0_-2px_var(--stu-ink)]" : "text-stu-sub hover:text-stu-ink",
+      )}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function SiteFooter() {
   return (
-    <footer className="no-print mt-auto border-t border-border/70 bg-card/60">
-      <div className="mx-auto max-w-6xl px-4 py-6 text-xs leading-relaxed text-muted-foreground">
-        문항은 교육부 고시 제2022-33호 사회과 성취기준을 바탕으로 새로 만든 학습용
-        자료입니다. 특정 검정 교과서 본문을 옮기지 않았으며, 수업·평가 준비에
-        참고용으로 활용해 주세요.
-      </div>
+    <footer className="no-print mt-auto border-t border-stu-line">
+      <p className={cn(PAGE, "py-5 text-xs leading-relaxed text-stu-sub")}>
+        문항은 교육부 고시 제2022-33호 사회과 성취기준을 바탕으로 새로 만든 학습용 자료입니다. 특정 검정 교과서
+        본문을 옮기지 않았으며, 수업·평가 준비에 참고용으로 활용해 주세요.
+      </p>
     </footer>
   );
 }
