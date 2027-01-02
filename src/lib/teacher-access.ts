@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 // 교사 화면 입장 코드. 정적 사이트라 브라우저에서 확인하므로 "학생이 실수로 들어가지 않게 막는 문"이다.
 // 원문 대신 SHA-256 해시만 둔다. 배포 환경 변수 NEXT_PUBLIC_TEACHER_CODE_SHA256로 바꿀 수 있다.
-const DEFAULT_CODE_SHA256 = "f841f347972da94fc4f9f75ac27222fb49ad8e85ce79b125f1c4b1a899d7738a";
+const DEFAULT_CODE_SHA256 = "b29ba1f470c96f919bea27af851db437887954b8e3a61f234dcd2ceb8c18adaf";
 const CODE_SHA256 = process.env.NEXT_PUBLIC_TEACHER_CODE_SHA256 || DEFAULT_CODE_SHA256;
 
 // 브라우저를 닫으면 풀리도록 sessionStorage에 둔다.
